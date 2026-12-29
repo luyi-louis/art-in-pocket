@@ -13,7 +13,7 @@ A figure is one call to `figure({…})` in a file of `src/figures/`, one file a 
 | `tex` | its equation in LaTeX, 24 em wide at most; several lines with `\begin{aligned}…\end{aligned}` |
 | `source` | who found it, and when. Checked, never guessed. |
 | `seen` | only if a figure of another project gave the idea: "Idea seen in Math Art Gallery (MIT)." |
-| `params` | `name: [value, least, greatest, step, "Label"]`, at most six. `value` lies on a step counted from `least`. |
+| `params` | `name: [value, least, greatest, step, "Label"]`, at most six. `value` lies on a step counted from `least`. Names taken by the engine: `size`, `offset`, `centre`, `pixel`, `samples`, `seed`, `light`, `zoom`, `ramp`, `reach`, `cells` in a simulation. |
 | `palette`, `light`, `seed` | at first showing; `ember`, dark ground and 1 otherwise |
 | `lucky(random)` | optional: parameters drawn at random that are worth seeing, when the whole ranges are not |
 | `play` | optional, plane kinds: the name of the parameter that the Play button moves |
@@ -30,7 +30,7 @@ A figure is one call to `figure({…})` in a file of `src/figures/`, one file a 
 
 **`plane`**: strokes, points and cells on a 2D canvas, in the units of the mathematics, y upwards. `*draw(c)` is a generator: `if (c.late()) { c.progress(t); yield; }` in every loop that lasts. `c.g` the canvas context, `c.p` the parameters, `c.random()` numbers that depend on the seed alone, `c.ink(t, alpha)` and `c.wheel(t, alpha)` colours, `c.wipe(t)`, `c.fit(x0, x1, y0, y1)` the rectangle to be seen, `c.hair` a thousandth of the picture (line widths are multiples of it), `c.path([x, y, …], closed)`, `c.cloud()` for millions of points, `c.cells(values, across)` for a grid, `c.mega` the size of the picture in millions of dots, `c.fast` true for a sketch under the finger: do a tenth of the work.
 
-**`space`**: a solid made of triangles, lit and turned by three.js. `build(b)` or `*build(b)` calls `b.surface(place, [u0, u1, steps], [v0, v1, steps], { tint })`, `b.tube(points, radius, { closed, tint })`, `b.mesh(points, indices, tints, { flat })`, `b.balls(points, radius, tints)`. `tint` gives a place in the palette; `rough`, `metal`, `varnish`, `clear` the material. y is upwards.
+**`space`**: a solid made of triangles, lit and turned by three.js. `build(b)` or `*build(b)` calls `b.surface(place, [u0, u1, steps], [v0, v1, steps], { tint })`, `b.tube(points, radius, { closed, tint })`, `b.mesh(points, indices, tints, { flat })`, `b.balls(points, radius, tints)`. `tint` gives a place in the palette; `rough`, `metal`, `varnish`, `clear` the material, `glow: true` for what shines by itself. y is upwards.
 
 ## Rules
 

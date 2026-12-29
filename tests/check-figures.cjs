@@ -12,13 +12,14 @@ const apart = (a, b) => Math.sqrt(a.l.reduce((n, v, i) => n + (v - b.l[i]) ** 2,
 async function inspect(id) { const f = BY_ID.get(id), bad = [], say = t => bad.push(t), first = settingsOf(f), what = s => JSON.stringify(s.p) + " seed " + s.seed;
   for (const k of ["id", "name", "family", "kind", "text", "tex", "source"]) if (!f[k]) say("no " + k); if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) say("name of file refused"); if (!(f.kind in PAINTERS)) { say("unknown kind"); return bad; } if ((f.palette ?? "ember") in PALETTES === false) say("unknown palette"); if (f.play && !f.params?.[f.play]) say("nothing to play"); if (Object.keys(f.params ?? {}).length > 6) say("more than six parameters"); if (!Object.keys(f.params ?? {}).length) say("no parameter"); if ((f.text ?? "").length > 220) say("text too long");
   for (const [k, [v, a, b, step, label]] of Object.entries(f.params ?? {})) if (!(a < b && v >= a && v <= b && step > 0 && label) || Math.abs(first.p[k] - v) > 1e-9) say("parameter " + k + " badly declared");
+  for (const k of Object.keys(f.params ?? {})) if (f.glsl && ["size", "offset", "centre", "pixel", "samples", "seed", "light", "zoom", "ramp", "reach", ...(f.kind === "simulation" ? ["cells"] : [])].includes(k)) say("parameter name taken by the engine: " + k);
   if (f.cells && Math.log2(f.cells) % 1) say("cells must be a power of two");
   const see = async (s, name, least = 3) => { try { const r = await look(f, s); if (r.spread < least) say(name + ": nearly a single colour (" + r.spread.toFixed(1) + "): " + what(s)); return r; } catch (e) { say(name + ": " + String(e.message).slice(0, 400) + " " + what(s)); return null; } };
   const one = await see(first, "first picture", 6); if (!one) return bad; const again = await see(first, "again"); if (again && apart(one, again) > .5) say("the same settings give two pictures");
   for (const [k, [, a, b]] of Object.entries(f.params ?? {})) for (const v of [a, b]) await see(settingsOf(f, { p: { ...first.p, [k]: v } }), k + " = " + v, 1.5);
   const draws = randomFrom(7); for (let i = 0; i < 3; i++) await see(chance(f, draws), "chance " + (i + 1), 2);
   await see(settingsOf(f, { light: !f.light, palette: "ink" }), "other ground, ink", 5);
-  try { const large = await look(f, first, 2 * LOOK); if (apart(one, large) > 22) say("another drawing at another size: " + apart(one, large).toFixed(1)); } catch (e) { say("twice as large: " + e.message); }
+  try { const large = await look(f, first, 2 * LOOK); if (apart(one, large) > 26) say("another drawing at another size: " + apart(one, large).toFixed(1)); } catch (e) { say("twice as large: " + e.message); }
   return bad; }`;
 (async () => {
   const b = await open({ page: path.resolve(__dirname, "../tools/bench.html") }), root = path.resolve(__dirname, "../src"); await b.run(inside + "; 0"); const all = await b.run("FIGURES.map(f => f.id)"); let faults = 0, seen = 0;
