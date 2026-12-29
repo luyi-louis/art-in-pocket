@@ -162,7 +162,7 @@ open class MainActivity : Activity() {
 
     private companion object {
         val NAME = Regex("[a-z0-9-]{1,120}\\.png")
-        val OUTSIDE = listOf("https://github.com/", "https://ctan.org/")
+        val OUTSIDE = listOf("https://", "http://") // the articles under the figures: handed to the browser, never opened here
         val TYPES = mapOf("html" to "text/html", "js" to "text/javascript", "css" to "text/css", "woff2" to "font/woff2", "webp" to "image/webp")
     }
 }
