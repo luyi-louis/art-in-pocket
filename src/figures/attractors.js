@@ -123,7 +123,7 @@ figure({
   tex: "p_{n+1}=p_n+K\\sin\\theta_n,\\qquad\\theta_{n+1}=\\theta_n+p_{n+1}\\pmod{2\\pi}", source: "Boris Chirikov, 1969",
   params: { kick: [.97, 0, 4, .01, "Kick K"], starts: [320, 40, 900, 10, "Starts"], glow: [1, .4, 2, .05, "Contrast"] }, play: "kick",
   *draw(c) {
-    const { kick, starts, glow } = c.p, plate = c.cloud(), many = Math.round((c.fast ? 1500 : 5200) * Math.max(.4, Math.min(3, c.mega)) * 320 / starts), K = kick / TAU;
+    const { kick, starts, glow } = c.p, plate = c.cloud(), many = Math.ceil(Math.min(1.2e7, c.w * c.h * (c.fast ? 9 : 6)) / starts), K = kick / TAU;
     for (let s = 0; s < starts; s++) { let q = c.random(), p = (s + c.random()) / starts; const p0 = p; let least = 1, most = 0; const t = [], v = []; for (let k = 0; k < many; k++) { p += K * Math.sin(TAU * q); q += p; p -= Math.floor(p); q -= Math.floor(q); t.push(q); v.push(p); if (k < 400) { least = Math.min(least, p); most = Math.max(most, p); } } const calm = Math.max(0, 1 - (most - least)), tone = .25 + .72 * (.62 * calm + .38 * (s * .381966 % 1)); void p0; for (let k = 0; k < many; k++) plate.add(t[k], v[k], tone); if (c.late()) { c.progress(s / starts); if (!(s & 31)) plate.show({ power: glow }); yield; } }
     plate.show({ power: glow });
   },

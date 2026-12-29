@@ -95,7 +95,7 @@ figure({
   id: "colliding-galaxies", name: "Two galaxies meet", family: "Physics and nature", kind: "plane", palette: "storm", view: { x: 0, y: 0, width: 14, height: 14 }, play: "time",
   text: "Each star feels only the two hearts. Tides pull out the bridges and the long tails seen in the sky.",
   tex: "\\ddot{\\mathbf r}=-\\sum_{i=1,2}\\frac{GM_i\\,(\\mathbf r-\\mathbf R_i)}{\\left(|\\mathbf r-\\mathbf R_i|^2+\\varepsilon^2\\right)^{3/2}}", source: "Alar and Juri Toomre, 1972",
-  params: { time: [11, 0, 24, .25, "Time"], mass: [.8, .1, 1.5, .05, "Mass of the second"], near: [2.4, 1, 5, .1, "Closest approach"], tilt: [35, 0, 180, 5, "Tilt of the second, in degrees"], stars: [1, .2, 3, .1, "Stars"], glow: [.8, .4, 2, .05, "Contrast"] },
+  params: { time: [11, 0, 24, .25, "Time"], mass: [.8, .1, 1.5, .05, "Mass of the second"], near: [2.4, 1, 5, .1, "Closest approach"], tilt: [35, 0, 180, 5, "Tilt of the second, in degrees"], stars: [1, .2, 3, .1, "Stars"], glow: [.55, .4, 2, .05, "Contrast"] },
   *draw(c) {
     const { time, mass: M, near, tilt, stars, glow } = c.p, h = .02, back = 7, all = 1 + M, e2 = .04, count = Math.round((c.fast ? 7000 : 60000) * stars), n = Math.round((time + back) / h);
     // the two hearts on a parabola, followed backwards from their closest approach, then forwards

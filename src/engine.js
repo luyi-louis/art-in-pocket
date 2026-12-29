@@ -232,7 +232,7 @@ function builder(job) {
       let twist = 0; if (closed) { const back = N.clone().addScaledVector(T[0], -N.dot(T[0])).normalize(); twist = Math.atan2(back.clone().cross(frames[0]).dot(T[0]), back.dot(frames[0])); }
       const rings = closed ? n + 1 : n, pos = new Float32Array(3 * rings * (sides + 1)), nor = new Float32Array(pos.length), col = new Float32Array(pos.length), index = []; let k = 0;
       for (let r = 0; r < rings; r++) { const i = r % n, B = T[i].clone().cross(frames[i]), rad = typeof radius === "function" ? radius(r / (rings - 1)) : radius, shade = tone(tint(r / (rings - 1), points[i]));
-        for (let j = 0; j <= sides; j++, k++) { const a = TAU * j / sides + (r < n ? twist * r / n : 0) + 0, d = frames[i].clone().multiplyScalar(Math.cos(a + (r === n ? 0 : 0))).addScaledVector(B, Math.sin(a)); pos.set([P[i].x + rad * d.x, P[i].y + rad * d.y, P[i].z + rad * d.z], 3 * k); nor.set([d.x, d.y, d.z], 3 * k); col.set(shade, 3 * k); if (r < rings - 1 && j < sides) index.push(k, k + sides + 1, k + 1, k + 1, k + sides + 1, k + sides + 2); } }
+        for (let j = 0; j <= sides; j++, k++) { const a = TAU * j / sides + (r < n ? twist * r / n : 0) + 0, d = frames[i].clone().multiplyScalar(Math.cos(a + (r === n ? 0 : 0))).addScaledVector(B, Math.sin(a)); pos.set([P[i].x + rad * d.x, P[i].y + rad * d.y, P[i].z + rad * d.z], 3 * k); nor.set([d.x, d.y, d.z], 3 * k); col.set(shade, 3 * k); if (r < rings - 1 && j < sides) index.push(k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1); } }
       return finish(made(pos, nor, col, index), look);
     },
     /** Triangles of one's own: points [x, y, z, x…], three indices each, one tint a point; `flat` keeps the edges. */

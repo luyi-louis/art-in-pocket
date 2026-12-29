@@ -126,7 +126,7 @@ figure({
   params: { p: [3, 1, 9, 1, "p"], q: [7, 1, 13, 1, "q"], thickness: [.24, .06, .5, .02, "Thickness"], flute: [0, 0, 1, .05, "Relief"] },
   build(b) {
     const { p, q, thickness, flute } = b.p, gcd = (a, c) => c ? gcd(c, a % c) : a, k = gcd(p, q), P = p / k, Q = q / k, n = Math.min(2400, 260 * Math.max(P, Q)); for (let j = 0; j < k; j++) { const shift = TAU * j / (k * P);
-      b.tube(Array.from({ length: n }, (_, i) => { const t = TAU * i / n, a = Q * t + Q * 0, r = 2 + Math.cos(a), c = P * t + shift * P * (Q ? 1 : 0) / 1; return [r * Math.cos(c), Math.sin(a), r * Math.sin(c)]; }), t => thickness * (1 + .35 * flute * Math.sin(TAU * t * 18 * Math.max(P, Q))), { closed: true, sides: 28, tint: t => .55 + .35 * Math.sin(TAU * (t + j / k)) }); }
+      b.tube(Array.from({ length: n }, (_, i) => { const t = TAU * i / n, a = Q * t + Q * 0, r = 2 + Math.cos(a), c = P * t + shift * P * (Q ? 1 : 0) / 1; return [r * Math.cos(c), Math.sin(a), r * Math.sin(c)]; }), t => thickness * (1 + .35 * flute * Math.sin(TAU * t * 18 * Math.max(P, Q))), { closed: true, sides: 28, tint: t => .68 + .26 * Math.sin(TAU * (t + j / k)), varnish: .8 }); }
   },
 });
 figure({
@@ -136,7 +136,7 @@ figure({
   params: { rings: [3, 1, 6, 1, "Nested rings"], fibres: [26, 6, 60, 2, "Circles in a ring"], arc: [.78, .2, 1, .02, "Part of a turn"], thickness: [1, .4, 2, .1, "Thickness"] },
   build(b) {
     const { rings, fibres, arc, thickness } = b.p; for (let j = 0; j < rings; j++) { const eta = Math.PI / 2 * (.24 + .42 * (rings > 1 ? j / (rings - 1) : .55)); for (let i = 0; i < Math.round(fibres * arc); i++) { const s = TAU * i / fibres; // tube of one fibre, by stereographic projection
-      b.tube(Array.from({ length: 160 }, (_, k) => { const t = TAU * k / 160, w = 1 / (1 - Math.sin(eta) * Math.sin(t)), c = Math.cos(eta); return [c * Math.cos(t + s) * w, Math.sin(eta) * Math.cos(t) * w, c * Math.sin(t + s) * w]; }), .02 * thickness * (1 + 1.2 * j / rings), { closed: true, sides: 9, tint: () => .3 + .62 * (rings > 1 ? j / (rings - 1) : i / fibres) * .75 + .22 * i / fibres }); } }
+      b.tube(Array.from({ length: 160 }, (_, k) => { const t = TAU * k / 160, w = 1 / (1 - Math.sin(eta) * Math.sin(t)), c = Math.cos(eta); return [c * Math.cos(t + s) * w, Math.sin(eta) * Math.cos(t) * w, c * Math.sin(t + s) * w]; }), .03 * thickness * (1 + 1.2 * j / rings), { closed: true, sides: 9, tint: () => .46 + .36 * (rings > 1 ? j / (rings - 1) : i / fibres) + .16 * i / fibres }); } }
   },
 });
 figure({
@@ -148,7 +148,7 @@ figure({
   float f(vec3 p) { vec3 q = p * p; float s = dot(p, p) - core * core; return 4. * (G * G * q.x - q.y) * (G * G * q.y - q.z) * (G * G * q.z - q.x) - (1. + 2. * G) * core * core * s * s; }
   vec3 grad(vec3 p) { float h = .0012; vec2 k = vec2(1, -1); return (k.xyy * f(p + k.xyy * h) + k.yyx * f(p + k.yyx * h) + k.yxy * f(p + k.yxy * h) + k.xxx * f(p + k.xxx * h)) / (4. * h); }
   float de(vec3 p) { float v = f(p), g = length(grad(p)); return max(length(p) - cut, (abs(v) / (g + .9 + 2. * abs(v)) - wall) * .55); }
-  float tint(vec3 p, vec3 n) { return (f(p) > 0. ? .8 : .46) + .16 * (length(p) - 1.); }`,
+  float tint(vec3 p, vec3 n) { return (f(p) > 0. ? .92 : .6) + .16 * (length(p) - 1.); }`,
 });
 figure({
   id: "clebsch-cubic", name: "Clebsch cubic", family: "Surfaces", kind: "march", palette: "copper", turn: [.785, .62], reach: 1.6,
@@ -194,7 +194,7 @@ figure({
   text: "No two of the three are linked, and yet they cannot be parted. Cut one: the other two fall away.",
   tex: "\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=1,\\ \\ z=0\\qquad\\text{and its two turns}", source: "Arms of the Borromeo family, fifteenth century; Peter Guthrie Tait, 1876",
   params: { length: [1.75, 1.3, 2.6, .05, "Length of the ellipses"], thickness: [.16, .05, .3, .01, "Thickness"], flat: [1, .4, 1, .05, "Roundness"] },
-  build(b) { const { length, thickness, flat } = b.p, w = Math.min(thickness, .42 * (length - 1)), r = t => [Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** flat * length, Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** flat]; for (let k = 0; k < 3; k++) b.tube(Array.from({ length: 400 }, (_, i) => { const [x, y] = r(TAU * i / 400), q = [x, y, 0]; return [q[k % 3], q[(k + 1) % 3], q[(k + 2) % 3]]; }), w, { closed: true, sides: 36, tint: () => [.42, .68, .93][k], metal: .55, rough: .28 }); },
+  build(b) { const { length, thickness, flat } = b.p, w = Math.min(thickness, .42 * (length - 1)), r = t => [Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** flat * length, Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** flat]; for (let k = 0; k < 3; k++) b.tube(Array.from({ length: 400 }, (_, i) => { const [x, y] = r(TAU * i / 400), q = [x, y, 0]; return [q[k % 3], q[(k + 1) % 3], q[(k + 2) % 3]]; }), w, { closed: true, sides: 36, tint: () => [.42, .68, .93][k], varnish: .9, rough: .3 }); },
 });
 figure({
   id: "spherical-harmonics", name: "Spherical harmonics", family: "Surfaces", kind: "space", palette: "lagoon", turn: [.5, .4],
