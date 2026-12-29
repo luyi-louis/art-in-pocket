@@ -7,7 +7,7 @@ figure({
   params: { twists: [1, 0, 9, 1, "Half twists n"], width: [.42, .1, .8, .02, "Width"] },
   build(b) {
     const { twists: n, width } = b.p, at = (u, v) => { const r = 1 + v * Math.cos(n * u / 2); return [r * Math.cos(u), v * Math.sin(n * u / 2), r * Math.sin(u)]; };
-    b.surface(at, [0, TAU, 360], [-width, width, 24], { tint: (u, v) => .5 + .4 * v / width });
+    b.surface(at, [0, TAU, 360], [-width, width, 24], { tint: (u, v) => .56 + .28 * Math.cos(u) + .1 * Math.abs(v) / width });
     for (const side of n % 2 ? [1] : [1, -1]) b.tube(Array.from({ length: n % 2 ? 720 : 360 }, (_, i) => at(TAU * i / 360, side * width)), .014, { closed: true, tint: () => .97 });
   },
 });

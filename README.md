@@ -2,6 +2,8 @@
 
 Pictures computed from equations, on a phone or in a browser: fractals, strange attractors, surfaces, curves, tilings, simulations. Choose a figure, move its sliders, change its colours, save it at the size of a sheet of paper.
 
+![Thirty-two of the eighty-five figures: surfaces, attractors, tilings, fractals, simulations](docs/gallery.webp)
+
 Nothing is drawn by a generative model. Nothing is fetched from the network. The pictures are yours.
 
 - **In a browser**: open `src/index.html`. No installation, no server.
@@ -9,7 +11,7 @@ Nothing is drawn by a generative model. Nothing is fetched from the network. The
 
 ## What it does
 
-- A gallery of figures by family, with a search.
+- A gallery of eighty-five figures by family, with a search.
 - For each figure: its parameters, ten palettes, a dark or a light ground, one finger to move or turn, two to enlarge.
 - **Surprise** draws the settings at random; the heart keeps them; the address of the page holds them all.
 - **Save**: screen, square, 4K, A4 or A3 at 300 dots per inch, always computed again at that size, never stretched.
