@@ -30,27 +30,68 @@ figure({
 });
 figure({
   id: "chladni-figures", name: "Chladni figures", family: "Physics and nature", kind: "shader", palette: "gold", view: { x: 0, y: 0, width: 2, height: 2 }, play: "mix",
-  text: "Sand on a plate that rings flees what moves and gathers on the lines at rest. Napoleon paid a prize to have them explained.",
+  text: "Sand on a plate that rings flees what moves and gathers on the lines at rest. Napoleon had a prize offered to have them explained.",
   tex: "\\cos\\frac{n\\pi x}2\\cos\\frac{m\\pi y}2+s\\,\\cos\\frac{m\\pi x}2\\cos\\frac{n\\pi y}2=0", source: "Ernst Chladni, 1787; Sophie Germain, 1816; here in the form of Walther Ritz, 1909, at first order",
-  params: { n: [7, 0, 16, 1, "n"], m: [4, 0, 16, 1, "m"], mix: [-1, -1, 1, .02, "Mixture s"], sand: [1, .3, 4, .1, "Sand"], look: [0, 0, 1, 1, "Sand, or movement"] },
+  params: { n: [7, 0, 16, 1, "n"], m: [4, 0, 16, 1, "m"], mix: [-1, -1, 1, .02, "Mixture s"], sand: [1, .3, 4, .1, "Sand"], look: [0, 0, 1, 1, "Show", ["Sand", "Movement"]] },
   lucky: r => { const n = 2 + Math.floor(14 * r()); return { n, m: Math.max(1, (n + 1 + Math.floor((14) * r())) % 16), mix: r() < .7 ? (r() < .5 ? -1 : 1) : 2 * r() - 1 }; },
   glsl: `vec3 paint(vec2 p) { vec2 q = (p + 1.) * PI / 2.; float M = m == n && mix < 0. ? m + 1. : m; float a = cos(n * q.x) * cos(M * q.y) + mix * cos(M * q.x) * cos(n * q.y); if (max(abs(p.x), abs(p.y)) > 1.) return ink(0.);
     if (look > .5) return ink(.05 + .9 * pow(abs(a) / (1. + abs(mix)), .8)); vec2 cell = floor(p * 330.); float grain = hash(cell), g = exp(-abs(a) * 9. / sand); vec2 f = fract(p * 330.) - .5; return ink(.06 + .06 * abs(a) + .86 * step(grain, g * 1.05) * smoothstep(.62, .3, length(f)) * (.7 + .3 * hash(cell + 7.))); }`,
 });
+/** An amplitude and its phase, as light (its square), as a field (orange positive, blue negative) or as a phase (its hue). `look` is a parameter of the figure. */
+const WAVE = `vec3 wave(vec2 u) { if (look < .5) return ink(1. - exp(-dot(u, u))); float a = min(1., look < 1.5 ? abs(u.x) : length(u)); vec3 c = look < 1.5 ? hue(u.x < 0. ? .5 : 0.) : hue(u.y == 0. ? (u.x < 0. ? .5 : 0.) : atan(u.y, u.x) / TAU);
+  return light > .5 ? mix(ink(0.), c * .7, a) : c * pow(a, 1.6); }
+`, NAMES_OF_A_WAVE = ["Light", "Field", "Phase"];
+/** Bessel functions of whole order: Bessel's own integral, and that of K, by the midpoint rule; `K` is times exp(x). */
+const besselJ = (n, x) => { let s = 0; for (let k = 0; k < 96; k++) { const t = Math.PI * (k + .5) / 96; s += Math.cos(n * t - x * Math.sin(t)); } return s / 96; };
+const besselK = (n, x) => { const far = Math.acosh(1 + 40 / Math.max(x, .05)), N = 400; let s = 0; for (let k = 0; k < N; k++) { const t = far * (k + .5) / N; s += Math.exp(-x * (Math.cosh(t) - 1)) * Math.cosh(n * t); } return s * far / N; };
+/** The guided mode asked for, or the nearest one that a core of size V holds: its U, its number of petals, its greatest value. */
+function guided({ l, order, V }) {
+  for (let n = l; n >= 0; n--) { const gap = U => { const W = Math.sqrt(V * V - U * U); return U * besselJ(n + 1, U) * besselK(n, W) - W * besselK(n + 1, W) * besselJ(n, U); }, roots = []; let a = 1e-3, fa = gap(a);
+    for (let i = 1; i <= 160; i++) { const b = V * .99999 * i / 160, fb = gap(b); if (fa * fb < 0) { let x = a, y = b, fx = fa; for (let k = 0; k < 40; k++) { const m = (x + y) / 2, fm = gap(m); if (fx * fm <= 0) y = m; else { x = m; fx = fm; } } roots.push((x + y) / 2); } a = b; fa = fb; }
+    if (roots.length) { const U = roots[Math.min(order, roots.length) - 1]; let most = 0; for (let r = 0; r <= 1; r += .01) most = Math.max(most, Math.abs(besselJ(n, U * r))); return { modeU: U, modeL: n, most }; } }
+  return { modeU: 1, modeL: 0, most: 1 };
+}
 figure({
   id: "twisted-light", name: "Twisted light", family: "Physics and nature", kind: "shader", palette: "copper", view: { x: 0, y: 0, width: 2, height: 2 }, play: "turn_",
   text: "Beams of laser light whose wave winds like a corkscrew. Two opposite screws together make petals.",
   tex: "u_p^\\ell\\propto\\rho^{|\\ell|}\\,L_p^{|\\ell|}(\\rho^2)\\,\\mathrm e^{-\\rho^2/2}\\,\\mathrm e^{\\mathrm i\\ell\\phi},\\qquad\\rho=\\frac{\\sqrt2\\,r}w", source: "Les Allen, Marco Beijersbergen, Robert Spreeuw and Han Woerdman, 1992",
-  params: { twist: [5, 0, 14, 1, "Twist ℓ"], rings: [2, 0, 6, 1, "Rings p"], other: [1, 0, 1, .05, "Share of the opposite twist"], wave: [0, 0, 1, 1, "Light, or with a plane wave"], turn_: [0, 0, 6.28, .02, "Phase"] },
-  glsl: `vec3 paint(vec2 q) { float R = sqrt(2. * rings + twist + 1.) * 1.42 + 1.05, r = length(q) * R, a = atan(q.y, q.x), x = r * r, A = 1., B = 0.; for (float k = 1.; k <= rings; k++) { float c = ((2. * k - 1. + twist - x) * A - (k - 1. + twist) * B) / k; B = A; A = c; }
+  params: { look: [2, 0, 2, 1, "Show", NAMES_OF_A_WAVE], twist: [3, 0, 14, 1, "Twist ℓ"], rings: [2, 0, 6, 1, "Rings p"], other: [.3, 0, 1, .05, "Share of the opposite twist"], turn_: [0, 0, 6.28, .02, "Phase"] },
+  lucky: r => ({ look: Math.floor(3 * r()), twist: 1 + Math.floor(12 * r()), rings: Math.floor(5 * r()), other: r() < .4 ? 1 : r() < .5 ? 0 : r() }),
+  meant: p => p.look > 0,
+  given({ twist, rings }) { let most = 0, f = 0; for (let k = rings + 1; k <= rings + twist; k++) f += Math.log(k); for (let r = 0; r < 9; r += .02) { const x = r * r; let A = 1, B = 0; for (let k = 1; k <= rings; k++) [A, B] = [((2 * k - 1 + twist - x) * A - (k - 1 + twist) * B) / k, A]; most = Math.max(most, Math.abs(A) * Math.exp(-x / 2 + (twist ? twist * Math.log(Math.max(r, 1e-6)) : 0) - f / 2)); } return { most }; },
+  glsl: WAVE + `uniform float most; vec3 paint(vec2 q) { float R = sqrt(2. * rings + twist + 1.) * 1.42 + 1.05, r = length(q) * R, a = atan(q.y, q.x), x = r * r, A = 1., B = 0.; for (float k = 1.; k <= rings; k++) { float c = ((2. * k - 1. + twist - x) * A - (k - 1. + twist) * B) / k; B = A; A = c; }
     float lognorm = 0.; for (float k = rings + 1.; k <= rings + twist; k++) lognorm += log(k); float e = A * exp(-x / 2. + (twist > 0. ? twist * log(max(r, 1e-6)) : 0.) - .5 * lognorm); vec2 u = e * (vec2(cos(twist * a + turn_), sin(twist * a + turn_)) + other * vec2(cos(twist * a), -sin(twist * a))) / (1. + other);
-    if (wave > .5) u = u * 1.5 + .55 * exp(-x / (R * R * .55)) * vec2(cos(26. * q.x), sin(26. * q.x)); return ink(1. - exp(-(1.9 + .3 * twist + .5 * rings) * 3.4 * dot(u, u))); }`,
+    return wave(look < .5 ? u * sqrt((1.9 + .3 * twist + .5 * rings) * 3.4) : u * 1.12 / most); }`,
+});
+figure({
+  id: "laser-modes", name: "Modes of a laser cavity", family: "Physics and nature", kind: "shader", palette: "ember", view: { x: 0, y: 0, width: 2, height: 2 }, play: "beat",
+  text: "The shapes a beam may keep between two mirrors: m dark lines one way, n the other. Two of them together, slightly out of tune, beat.",
+  tex: "u_{mn}\\propto H_m\\!\\left(\\tfrac{\\sqrt2\\,x}w\\right)H_n\\!\\left(\\tfrac{\\sqrt2\\,y}w\\right)\\mathrm e^{-(x^2+y^2)/w^2}", source: "Gary Boyd and James Gordon, 1961",
+  params: { look: [1, 0, 2, 1, "Show", NAMES_OF_A_WAVE], m: [3, 0, 12, 1, "Dark lines across, m"], n: [2, 0, 12, 1, "Dark lines along, n"], other: [0, 0, 1, .05, "Share of the mode (n, m)"], beat: [1.57, 0, 6.28, .02, "Delay between the two"], curve: [0, 0, 6, .1, "Curvature of the wave"] },
+  lucky: r => ({ look: Math.floor(3 * r()), m: Math.floor(9 * r()), n: 1 + Math.floor(8 * r()), other: r() < .4 ? 0 : 1, beat: 6.28 * r(), curve: r() < .6 ? 0 : 6 * r() }),
+  meant: p => p.look > 0,
+  given({ m, n, other }) { const level = (n, x) => { let a = Math.exp(-x * x / 2), b = 0; for (let k = 0; k < n; k++) [a, b] = [x * Math.sqrt(2 / (k + 1)) * a - Math.sqrt(k / (k + 1)) * b, a]; return a; }, top = n => { let v = 0; for (let x = 0; x < 6.5; x += .02) v = Math.max(v, Math.abs(level(n, x))); return v; }; return { most: top(m) * top(n) * (1 + .3 * other) / Math.sqrt(1 + other * other) }; },
+  glsl: WAVE + `uniform float most; float level(float n, float x) { float a = exp(-x * x / 2.), b = 0.; for (float k = 0.; k < n; k++) { float c = (x * sqrt(2. / (k + 1.))) * a - sqrt(k / (k + 1.)) * b; b = a; a = c; } return a; } // normed: the same light whatever n
+    vec3 paint(vec2 q) { vec2 p = q * (sqrt(2. * max(m, n) + 1.) + 1.55); float a = level(m, p.x) * level(n, p.y), b = level(n, p.x) * level(m, p.y), c = curve * dot(q, q) * 3.; vec2 u = (vec2(a, 0) + other * b * vec2(cos(beat), sin(beat))) / sqrt(1. + other * other); u = mulc(u, vec2(cos(c), sin(c)));
+    return wave(u * (look < .5 ? 2.1 + .12 * (m + n) : 1.12 / most)); }`,
+});
+figure({
+  id: "fibre-modes", name: "Modes of an optical fibre", family: "Physics and nature", kind: "shader", palette: "gold", view: { x: 0, y: 0, width: 2, height: 2 }, play: "beat",
+  text: "In a glass thread, light takes one of a few shapes. The thin circle is the edge of the core; a little light always runs outside it.",
+  tex: "u=\\begin{cases}J_\\ell(U r/a)\\cos\\ell\\phi&r<a\\\\[2pt]\\dfrac{J_\\ell(U)}{K_\\ell(W)}\\,K_\\ell(W r/a)\\cos\\ell\\phi&r>a\\end{cases}\\qquad U^2+W^2=V^2", source: "Detlef Gloge, 1971",
+  params: { look: [1, 0, 2, 1, "Show", NAMES_OF_A_WAVE], l: [3, 0, 8, 1, "Petals ℓ"], order: [2, 1, 4, 1, "Rings"], V: [14, 1.6, 24, .1, "Size of the core, V"], spin: [0, 0, 1, .05, "From petals to a screw"], beat: [0, 0, 6.28, .02, "Phase"] },
+  lucky: r => ({ look: Math.floor(3 * r()), l: Math.floor(7 * r()), order: 1 + Math.floor(3 * r()), V: 8 + 14 * r(), spin: r() < .6 ? 0 : 1 }),
+  meant: p => p.look > 0, given: guided,
+  glsl: WAVE + `uniform float modeU, modeL, most; float J(float n, float x) { float s = 0.; for (float k = 0.; k < 40.; k++) { float t = PI * (k + .5) / 40.; s += cos(n * t - x * sin(t)); } return s / 40.; } // Bessel's own integral, by the midpoint rule
+    float K(float n, float x) { float far = acosh(1. + 24. / max(x, .05)), s = 0.; for (float k = 0.; k < 40.; k++) { float t = far * (k + .5) / 40.; s += exp(-x * (cosh(t) - 1.)) * cosh(n * t); } return s * far / 40.; } // times exp(x)
+    vec3 paint(vec2 q) { float r = length(q) * 1.45, a = atan(q.y, q.x), n = modeL, U = modeU, W = sqrt(max(1e-6, V * V - U * U)), e = r < 1. ? J(n, U * r) : J(n, U) * K(n, W * r) / K(n, W) * exp(-W * (r - 1.));
+      vec2 u = e / most * mix(vec2(cos(n * a), 0), vec2(cos(n * a), sin(n * a)), spin); u = mulc(u, vec2(cos(beat), sin(beat))); vec3 c = wave(u * (look < .5 ? 1.9 : 1.15)); return mix(c, vec3(light > .5 ? .25 : .5), .55 * smoothstep(1.6 * pixel, .4 * pixel, abs(r - 1.) / 1.45)); }`,
 });
 figure({
   id: "waves-that-meet", name: "Waves that meet", family: "Physics and nature", kind: "shader", palette: "storm", view: { x: 0, y: 0, width: 2, height: 2 }, play: "phase",
   text: "Stones thrown into a pond on a circle, all at once. Where crests meet crests, light; where they meet troughs, calm.",
   tex: "u=\\sum_{j=1}^N\\frac{\\cos(k\\,r_j-\\varphi)}{\\sqrt{k\\,r_j}}", source: "Thomas Young, 1801",
-  params: { sources: [5, 1, 12, 1, "Sources N"], waves: [16, 4, 48, 1, "Waves across"], ring: [.55, .05, 1.2, .01, "Radius of the circle"], phase: [0, 0, 6.28, .05, "Phase φ"], mean: [0, 0, 1, 1, "The water, or its agitation"] },
+  params: { sources: [5, 1, 12, 1, "Sources N"], waves: [16, 4, 48, 1, "Waves across"], ring: [.55, .05, 1.2, .01, "Radius of the circle"], phase: [0, 0, 6.28, .05, "Phase φ"], mean: [0, 0, 1, 1, "Show", ["The water", "Its agitation"]] },
   glsl: `vec3 paint(vec2 p) { float k = PI * waves; vec2 u = vec2(0); for (float j = 0.; j < sources; j++) { float a = TAU * j / sources + PI / 2., r = length(p - ring * vec2(cos(a), sin(a))), w = 1. / sqrt(k * r + 1.5); u += w * vec2(cos(k * r - phase), sin(k * r - phase)); } float g = sqrt(k * .75 / sources);
     return mean > .5 ? ink(1. - exp(-1.25 * dot(u, u) * g * g)) : ink(.5 + .46 * tanh(1.15 * u.x * g)); }`,
 });
@@ -58,8 +99,8 @@ figure({
   id: "star-spikes", name: "Spikes of the stars", family: "Physics and nature", kind: "shader", palette: "glacier", view: { x: 0, y: 0, width: 2, height: 2 },
   text: "A point of light seen through a diaphragm with straight sides. Each side sends out two spikes: telescopes sign their pictures.",
   tex: "I(\\mathbf k)=\\left|\\iint_{\\text{opening}}\\mathrm e^{-\\mathrm i\\,\\mathbf k\\cdot\\mathbf r}\\,\\mathrm d^2r\\right|^2", source: "Joseph von Fraunhofer, 1821",
-  params: { sides: [6, 3, 12, 1, "Sides of the opening"], scale: [46, 12, 120, 1, "Fineness"], angle: [15, 0, 120, 1, "Turn, in degrees"], glow: [1, .5, 2, .05, "Glare"], stars: [0, 0, 6, 1, "Other stars"] },
-  glsl: `float star(vec2 q) { float k2 = dot(q, q); if (k2 < .05) return 1.; vec2 s = vec2(0); float a0 = angle * PI / 180. + PI / 2., area = .5 * sides * sin(TAU / sides); for (float j = 0.; j < sides; j++) { // the integral becomes a sum over the sides
+  params: { sides: [6, 3, 12, 1, "Sides of the opening"], scale: [46, 12, 120, 1, "Fineness"], tilt: [15, 0, 120, 1, "Turn, in degrees"], glow: [1, .5, 2, .05, "Glare"], stars: [0, 0, 6, 1, "Other stars"] },
+  glsl: `float star(vec2 q) { float k2 = dot(q, q); if (k2 < .05) return 1.; vec2 s = vec2(0); float a0 = tilt * PI / 180. + PI / 2., area = .5 * sides * sin(TAU / sides); for (float j = 0.; j < sides; j++) { // the integral becomes a sum over the sides
       float a = a0 + TAU * j / sides, b = a + TAU / sides; vec2 A = vec2(cos(a), sin(a)), B = vec2(cos(b), sin(b)), d = B - A; float h = dot(q, d) / 2., m = dot(q, A + B) / 2., w = (q.x * d.y - q.y * d.x) * (abs(h) < 1e-3 ? 1. : sin(h) / h); s += w * vec2(sin(m), cos(m)); } return dot(s, s) / (k2 * k2 * area * area); }
   vec3 paint(vec2 p) { float I = star(p * scale); for (float j = 1.; j <= stars; j++) { vec2 m = 1.7 * vec2(hash(vec2(j, 5)) - .5, hash(vec2(j, 11)) - .5); I += star((p - m) * scale) * pow(10., -1.2 - 1.4 * hash(vec2(j, 23))); } return ink(clamp(1. + log2(I + 1e-7) / 17. * (1.12 / glow), 0., 1.)); }`,
 });
@@ -78,9 +119,9 @@ figure({
 });
 figure({
   id: "field-lines", name: "Lines of an electric field", family: "Physics and nature", kind: "plane", palette: "lagoon", view: { x: 0, y: 0, width: 3.2, height: 3.2 },
-  text: "Lines leave the charges of one sign and arrive on those of the other. Faraday saw them before anyone wrote the equation.",
-  tex: "\\mathbf E(\\mathbf r)=\\sum_j q_j\\,\\frac{\\mathbf r-\\mathbf r_j}{|\\mathbf r-\\mathbf r_j|^2}\\quad\\text{(in the plane)}", source: "Michael Faraday, 1852",
-  params: { charges: [5, 1, 14, 1, "Charges"], lines: [28, 6, 60, 2, "Lines a charge"], balance: [.5, 0, 1, .05, "Share of the negative ones"], width: [2.2, .4, 5, .1, "Line width"], look: [1, 0, 1, 1, "Alone, or with the potential"] },
+  text: "Lines leave the charges of one sign and arrive on those of the other. Faraday thought in such lines, without an equation.",
+  tex: "\\mathbf E(\\mathbf r)=\\sum_j q_j\\,\\frac{\\mathbf r-\\mathbf r_j}{|\\mathbf r-\\mathbf r_j|^2}\\quad\\text{(in the plane)}", source: "Charles-Augustin Coulomb, 1785, for the law; Michael Faraday, 1837, for the lines",
+  params: { charges: [5, 1, 14, 1, "Charges"], lines: [28, 6, 60, 2, "Lines a charge"], balance: [.5, 0, 1, .05, "Share of the negative ones"], width: [2.2, .4, 5, .1, "Line width"], look: [1, 0, 1, 1, "Show", ["Lines alone", "With the potential"]] },
   *draw(c) {
     const { charges, lines, balance, width, look } = c.p, g = c.g, Q = []; for (let tries = 0; Q.length < charges && tries < 4000; tries++) { const x = 2.5 * c.random() - 1.25, y = 2.5 * c.random() - 1.25; if (Q.every(q => Math.hypot(q[0] - x, q[1] - y) > 1.5 / Math.sqrt(charges))) Q.push([x, y, Q.length < Math.round(balance * charges) ? -1 : 1]); }
     const E = (x, y) => { let a = 0, b = 0; for (const [u, v, q] of Q) { const r = q / Math.max(1e-6, (x - u) ** 2 + (y - v) ** 2); a += r * (x - u); b += r * (y - v); } return [a, b]; }, V = (x, y) => { let a = 0; for (const [u, v, q] of Q) a -= q * Math.log(Math.hypot(x - u, y - v) + 1e-4); return a; }, W = c.w / c.k, H = c.h / c.k;
@@ -124,9 +165,9 @@ figure({
 });
 figure({
   id: "particle-collision", name: "Collision in a detector", family: "Physics and nature", kind: "space", palette: "gold", turn: [1.12, .3],
-  text: "Two protons meet head on. A magnet bends the tracks: the tighter the curl, the slower the particle. Simulated, not recorded.",
+  text: "Two protons meet head on. A magnet bends the tracks: the tighter the curl, the smaller its momentum. Simulated, not recorded.",
   tex: "p_T\\,[\\mathrm{GeV}/c]=0{.}3\\;B\\,[\\mathrm T]\\;R\\,[\\mathrm m]", source: "Simulated here, after the events shown by the experiments of CERN; nothing is taken from their pictures",
-  params: { tracks: [120, 10, 400, 10, "Tracks"], jets: [3, 0, 6, 1, "Jets"], field: [3.8, 0, 8, .1, "Magnetic field, in teslas"], barrel: [1, 0, 1, 1, "Layers of the detector"], width: [1, .4, 3, .1, "Thickness"] },
+  params: { tracks: [120, 10, 400, 10, "Tracks"], jets: [3, 0, 6, 1, "Jets"], field: [3.8, 0, 8, .1, "Magnetic field, in teslas"], barrel: [1, 0, 1, 1, "Layers of the detector", ["Hidden", "Shown"]], width: [1, .4, 3, .1, "Thickness"] },
   *build(b) {
     const { tracks, jets, field, barrel, width } = b.p, r = b.random, norm = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(TAU * r()), R = 1.15, Z = 2.4, J = Array.from({ length: jets }, (_, i) => [TAU * (i / Math.max(1, jets) + .12 * r()), 1.1 * norm(), 25 + 60 * r()]);
     for (let i = 0; i < tracks; i++) { const jet = jets && i < .45 * tracks ? J[i % jets] : null, pt = jet ? Math.max(.6, jet[2] * .3 * r() ** 2.2) : .28 - .7 * Math.log(1 - r()), phi = jet ? jet[0] + .13 * norm() / Math.sqrt(pt / 3 + .3) : TAU * r(), eta = jet ? jet[1] + .13 * norm() : 2 * (2 * r() - 1), charge = r() < .5 ? 1 : -1, rad = field > .02 ? pt / (.3 * field) : 1e6, dz = Math.sinh(eta), P = [];
@@ -163,8 +204,8 @@ figure({
 figure({
   id: "ginzburg-landau", name: "Turbulence of clocks", family: "Physics and nature", kind: "simulation", palette: "orchid",
   text: "A sheet of clocks, each influenced by the next. The colour is the hour; around each dark point all the hours meet.",
-  tex: "\\partial_tA=A+(1+\\mathrm ib)\\nabla^2A-(1+\\mathrm ic)|A|^2A", source: "Vitaly Ginzburg and Lev Landau, 1950, for superconductors; Yoshiki Kuramoto, 1984, for clocks",
-  params: { b: [0, -1, 2.5, .05, "b"], c: [.75, -1.4, 1.4, .05, "c"], time: [260, 20, 400, 10, "Time"], look: [0, 0, 2, 1, "Hour, strength, or both"] },
+  tex: "\\partial_tA=A+(1+\\mathrm ib)\\nabla^2A-(1+\\mathrm ic)|A|^2A", source: "Keith Stewartson and Trevor Stuart, 1971; for clocks, Yoshiki Kuramoto and Toshio Tsuzuki, 1974; named after Ginzburg and Landau, 1950",
+  params: { b: [0, -1, 2.5, .05, "b"], c: [.75, -1.4, 1.4, .05, "c"], time: [260, 20, 400, 10, "Time"], look: [0, 0, 2, 1, "Show", ["Hour", "Strength", "Both"]] },
   lucky: r => ({ b: 2.5 * r(), c: (r() < .4 ? -1 : 1) * (.3 + 1 * r()), time: 120 + 280 * r() }),
   cells: 256, steps: p => Math.round(p.time / .05),
   glsl: `vec4 start(ivec2 k, vec2 q) { vec2 A = vec2(0); for (float i = 0.; i < 26.; i++) { vec2 w = floor(vec2(hash(vec2(i, 5)), hash(vec2(i, 9))) * 13.) - 6.; float f = TAU * (dot(w, q) + hash(vec2(i, 15))); A += (vec2(hash(vec2(i, 21)), hash(vec2(i, 25))) - .5) * cos(f) + (vec2(hash(vec2(i, 33)), hash(vec2(i, 41))) - .5) * sin(f); } return vec4(.4 * A, 0, 0); }
@@ -175,7 +216,7 @@ figure({
   id: "quantum-slits", name: "One particle, several slits", family: "Physics and nature", kind: "simulation", palette: "glacier",
   text: "A single electron, sent towards a wall with openings. It goes through all of them, and interferes with itself.",
   tex: "\\mathrm i\\hbar\\,\\partial_t\\psi=-\\frac{\\hbar^2}{2m}\\nabla^2\\psi+V\\psi", source: "Erwin Schrödinger, 1926; experiment: Claus Jönsson, 1961",
-  params: { slits: [2, 1, 7, 1, "Slits"], gap: [30, 14, 60, 1, "Distance between them"], width: [9, 4, 24, 1, "Width of each"], time: [1, .2, 1.3, .02, "Time"], look: [1, 0, 1, 1, "Now, or a long exposure"] },
+  params: { slits: [2, 1, 7, 1, "Slits"], gap: [30, 14, 60, 1, "Distance between them"], width: [9, 4, 24, 1, "Width of each"], time: [1, .2, 1.3, .02, "Time"], look: [1, 0, 1, 1, "Show", ["Now", "A long exposure"]] },
   cells: 512, steps: p => Math.round(2350 * p.time),
   glsl: `float wall(ivec2 c) { float k = 512. / cells, x = (float(c.x) + .5) * k - 205., y = (float(c.y) + .5) * k - 256.; if (abs(x) > 3.) return 0.; float g = max(gap, width + 4.), j = clamp(floor(y / g + .5 * slits), 0., slits - 1.), m = (j - .5 * (slits - 1.)) * g; return abs(y - m) < width / 2. ? 0. : 1.; }
   vec4 start(ivec2 c, vec2 q) { vec2 d = (q - vec2(.195, .5)) * 512.; float e = exp(-d.x * d.x / (2. * 34. * 34.) - d.y * d.y / (2. * 70. * 70.)), f = .78 * d.x * cells / 512.; return vec4(e * cos(f), e * sin(f), 0, 0); }
@@ -202,7 +243,7 @@ figure({
 });
 figure({
   id: "random-coral", name: "Coral of chance", family: "Physics and nature", kind: "plane", palette: "copper",
-  text: "A grain wanders at random until it touches the others, and sticks. The tips catch everything: soot, copper and lightning grow so.",
+  text: "A grain wanders at random until it touches the others, and sticks. The tips catch everything: copper in a bath and lightning grow so.",
   tex: "N(r)\\propto r^{D},\\qquad D\\simeq1{.}71", source: "Thomas Witten and Leonard Sander, 1981",
   params: { grains: [9000, 500, 24000, 500, "Grains"], stick: [1, .02, 1, .02, "Chance of sticking"], bands: [6, 0, 20, 1, "Rings of age"], size: [1.3, .5, 1.6, .05, "Size of the grains"] },
   *draw(c) {
@@ -232,7 +273,7 @@ figure({
   id: "cellular-automaton", name: "One line, one rule", family: "Physics and nature", kind: "plane", palette: "copper",
   text: "Each cell looks at itself and its two neighbours, then decides. Among the 256 rules: calm, order, chaos, and a computer.",
   tex: "s_i^{t+1}=f\\bigl(s_{i-1}^t,\\,s_i^t,\\,s_{i+1}^t\\bigr)", source: "Stephen Wolfram, 1983; rule 110: Matthew Cook, 2004",
-  params: { rule: [30, 1, 255, 1, "Rule"], lines: [220, 40, 700, 10, "Lines"], start: [0, 0, 1, 1, "One cell, or at random"], fade: [.55, 0, 1, .05, "Shades of age"] },
+  params: { rule: [30, 1, 255, 1, "Rule"], lines: [220, 40, 700, 10, "Lines"], start: [0, 0, 1, 1, "Start", ["One cell", "At random"]], fade: [.55, 0, 1, .05, "Shades of age"] },
   lucky: r => ({ rule: [30, 45, 54, 60, 73, 75, 86, 89, 90, 105, 106, 109, 110, 122, 124, 126, 129, 135, 146, 149, 150, 161, 165, 169, 182, 183, 193, 225][Math.floor(28 * r())], start: r() < .5 ? 1 : 0 }),
   *draw(c) {
     const { rule, lines, start, fade } = c.p, W = 2 * lines, pad = lines, all = W + 2 * pad, view = lines; let row = new Uint8Array(all); if (start) for (let i = 0; i < all; i++) row[i] = c.random() < .5 ? 1 : 0; else row[all >> 1] = 1; const wide = start ? view : Math.round(1.24 * lines / 2) * 2, from = (all - wide) >> 1, out = new Float32Array(wide * lines), age = new Uint16Array(all);

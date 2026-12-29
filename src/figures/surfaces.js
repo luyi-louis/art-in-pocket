@@ -101,9 +101,9 @@ figure({
 });
 figure({
   id: "straight-lines-hyperboloid", name: "Hyperboloid of straight lines", family: "Surfaces", kind: "space", palette: "gold", turn: [.4, .28],
-  text: "Not one curved thread. Two rings joined by strings, then turned: the waist appears. Cooling towers are built so.",
+  text: "Not one curved thread. Two rings joined by strings, then turned: the waist appears. Cooling towers have this shape.",
   tex: "\\frac{x^2+y^2}{a^2}-\\frac{z^2}{c^2}=1", source: "Christopher Wren, 1669",
-  params: { twist: [2.1, 0, 3.1, .05, "Turn of the rings"], lines: [48, 8, 120, 2, "Lines"], height: [1.25, .5, 2, .05, "Height"], both: [1, 0, 1, 1, "Second family"], thickness: [1, .4, 3, .1, "Thickness"] },
+  params: { twist: [2.1, 0, 3.1, .05, "Turn of the rings"], lines: [48, 8, 120, 2, "Lines"], height: [1.25, .5, 2, .05, "Height"], both: [1, 0, 1, 1, "Second family", ["Hidden", "Shown"]], thickness: [1, .4, 3, .1, "Thickness"] },
   build(b) {
     const { twist, lines, height, both, thickness } = b.p, n = lines, r = .011 * thickness; for (const way of both ? [1, -1] : [1]) for (let i = 0; i < n; i++) { const a = TAU * i / n - way * twist / 2, c = a + way * twist; b.tube([[Math.cos(a), -height, Math.sin(a)], [Math.cos(c), height, Math.sin(c)]], r, { sides: 10, tint: () => way > 0 ? .86 : .5 }); }
     for (const y of [-height, height]) b.tube(Array.from({ length: 200 }, (_, i) => [Math.cos(TAU * i / 200), y, Math.sin(TAU * i / 200)]), 2.2 * r, { closed: true, tint: () => .98 });
@@ -112,7 +112,7 @@ figure({
 figure({
   id: "pluckers-conoid", name: "Plücker's conoid", family: "Surfaces", kind: "space", palette: "dusk", turn: [.5, .6],
   text: "A line that turns about an axis while it rises and falls. Every line of it is straight; the surface is not.",
-  tex: "h=\\sin n\\theta", source: "Julius Plücker, about 1865",
+  tex: "h=\\sin n\\theta", source: "William Rowan Hamilton, 1830; Julius Plücker, 1868",
   params: { waves: [2, 1, 9, 1, "Waves n"], height: [.42, .1, 1, .02, "Height"], lines: [72, 0, 180, 4, "Lines drawn"] },
   build(b) {
     const { waves, height, lines } = b.p, at = (r, t) => [r * Math.cos(t), height * Math.sin(waves * t), r * Math.sin(t)]; b.surface(at, [.001, 1, 40], [0, TAU, 540], { tint: (r, t) => .5 + .28 * Math.sin(waves * t) });
@@ -131,7 +131,7 @@ figure({
 });
 figure({
   id: "hopf-fibration", name: "Hopf fibration", family: "Surfaces", kind: "space", palette: "lagoon", turn: [.5, .45],
-  text: "The sphere of four dimensions, made of circles alone. Any two of them are linked, like the rings of a chain.",
+  text: "The three-dimensional sphere, in a space of four dimensions, made of circles alone. Any two of them are linked, like the rings of a chain.",
   tex: "S^1\\hookrightarrow S^3\\longrightarrow S^2,\\qquad(z_1,z_2)\\mapsto\\frac{z_1}{z_2}", source: "Heinz Hopf, 1931",
   params: { rings: [3, 1, 6, 1, "Nested rings"], fibres: [26, 6, 60, 2, "Circles in a ring"], arc: [.78, .2, 1, .02, "Part of a turn"], thickness: [1, .4, 2, .1, "Thickness"] },
   build(b) {
@@ -141,7 +141,7 @@ figure({
 });
 figure({
   id: "barth-sextic", name: "Barth sextic", family: "Surfaces", kind: "march", palette: "gold", turn: [.45, .35], reach: 1.62,
-  text: "A surface of degree six with 65 sharp points, the most that this degree allows. Its symmetries are those of the icosahedron.",
+  text: "A surface of degree six with 65 sharp points, the most that this degree allows; 15 of them are at infinity. Its symmetries are those of the icosahedron.",
   tex: "4(\\varphi^2x^2-y^2)(\\varphi^2y^2-z^2)(\\varphi^2z^2-x^2)=(1+2\\varphi)\\left(x^2+y^2+z^2-1\\right)^2", source: "Wolf Barth, 1996",
   params: { core: [1, .55, 1.4, .01, "Size of the core"], wall: [.012, .004, .06, .002, "Thickness"], cut: [1.6, 1, 1.6, .02, "Extent"] },
   glsl: `const float G = 1.618033988749895;

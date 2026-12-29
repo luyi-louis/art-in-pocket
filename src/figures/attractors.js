@@ -44,7 +44,7 @@ function* thread(b, { path, speed }, radius, place = q => [q[0], q[2], q[1]], si
 }
 figure({
   id: "rossler-attractor", name: "Rössler attractor", family: "Chaos", kind: "space", palette: "ember", turn: [-.7, .5],
-  text: "The simplest chaos there is: a ribbon that stretches, folds over itself like pastry, and begins again.",
+  text: "One of the simplest chaotic systems: a ribbon that stretches, folds over itself like pastry, and begins again.",
   tex: "\\dot x=-y-z,\\quad\\dot y=x+ay,\\quad\\dot z=b+z(x-c)", source: "Otto Rössler, 1976",
   params: { a: [.2, .1, .3, .01, "a"], b: [.2, .1, .6, .02, "b"], c: [5.7, 2.5, 12, .1, "c"], length: [260, 60, 600, 10, "Length of the path"] },
   *build(b) { const { a, b: B, c, length } = b.p, h = .02; yield* thread(b, flow(([x, y, z]) => [-y - z, x + a * y, B + z * (x - c)], [1, 1, .1 * b.random()], h, 8000, length / h, 2), .075 * Math.sqrt(c / 5.7), undefined, 6); },
@@ -74,7 +74,7 @@ figure({
   id: "three-body-dance", name: "Three bodies, one dance", family: "Chaos", kind: "plane", palette: "dusk",
   text: "Three equal stars that fall towards one another for ever and come back to the start. Such orbits are rare, and precious.",
   tex: "\\ddot{\\mathbf r}_i=-\\sum_{j\\ne i}\\frac{\\mathbf r_i-\\mathbf r_j}{|\\mathbf r_i-\\mathbf r_j|^3}", source: "Figure eight: Cris Moore, 1993. The others: Milovan Šuvakov and Veljko Dmitrašinović, 2013",
-  params: { orbit: [4, 1, 8, 1, "Orbit"], width: [2, .5, 6, .1, "Line width"], stars: [1, 0, 1, 1, "The three stars"] },
+  params: { orbit: [4, 1, 8, 1, "Orbit"], width: [2, .5, 6, .1, "Line width"], stars: [1, 0, 1, 1, "The three stars", ["Hidden", "Shown"]] },
   *draw(c) {
     const { orbit, width, stars } = c.p, L = [[.347116888, .532724945, 6.325913982], [.306893419, .125506567, 6.234674822], [.464445173, .396060015, 14.894305171], [.513938537, .304735919, 17.328834003], [.083300072, .127889255, 10.464849516], [.080584226, .58883609, 21.272337378], [.405915567, .230163126, 13.867123419], [.383443519, .377363695, 25.839236272]], [vx, vy, T] = L[orbit - 1], fine = c.fast ? .01 : .004;
     let q = [-1, 0, 1, 0, 0, 0, vx, vy, vx, vy, -2 * vx, -2 * vy]; const f = s => { const a = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const x = s[2 * j] - s[2 * i], y = s[2 * j + 1] - s[2 * i + 1], d = (x * x + y * y) ** -1.5; a[2 * i] += x * d; a[2 * i + 1] += y * d; a[2 * j] -= x * d; a[2 * j + 1] -= y * d; } return [...s.slice(6), ...a]; }, go = (p, k, h) => p.map((v, i) => v + h * k[i]), W = [[], [], []], gap = () => Math.min(Math.hypot(q[0] - q[2], q[1] - q[3]), Math.hypot(q[0] - q[4], q[1] - q[5]), Math.hypot(q[2] - q[4], q[3] - q[5])); let X = 0, Y = 0, t = 0;
@@ -88,7 +88,7 @@ figure({
   id: "ikeda-map", name: "Ikeda map", family: "Chaos", kind: "plane", palette: "lagoon", view: { x: .5, y: -.7, width: 2.4, height: 3.4 },
   text: "Light going round in a ring that holds a non-linear medium. Each turn adds a point: the field at that instant.",
   tex: "z_{n+1}=1+u\\,z_n\\exp\\!\\left[\\mathrm i\\left(0{.}4-\\frac{6}{1+|z_n|^2}\\right)\\right]", source: "Kensuke Ikeda, 1979",
-  params: { u: [.902, .7, .92, .002, "Feedback u"], glow: [1, .4, 1.6, .05, "Contrast"], paths: [0, 0, 1, 1, "Attractor, or all the ways to it"] },
+  params: { u: [.902, .7, .92, .002, "Feedback u"], glow: [1, .4, 1.6, .05, "Contrast"], paths: [0, 0, 1, 1, "Show", ["The attractor", "All the ways to it"]] },
   *draw(c) {
     const { u, glow, paths } = c.p, plate = c.cloud(), total = (c.fast ? 1.2e6 : 7e6) * Math.max(.4, Math.min(4, c.mega)), life = paths ? 26 : 1e9; if (paths) c.fit(-1.6, 2.6, -2.6, 1.8); const disc = paths ? c.cloud() : plate; let x = .1, y = .1, k = 0;
     for (let i = 0; i < total; i++, k++) { if (!paths && y > 2) { x = .1 + .1 * c.random(); y = .1; k = 0; } if (k > life) { k = 0; x = 8 * c.random() - 3.5; y = 8 * c.random() - 4.4; } const t = .4 - 6 / (1 + x * x + y * y), C = Math.cos(t), S = Math.sin(t), a = 1 + u * (x * C - y * S), b = u * (x * S + y * C), l = Math.hypot(a - x, b - y); x = a; y = b; if (paths || k > 60) disc.add(x, y, paths ? .3 + .7 * k / life : .4 + .6 * Math.min(1, l / 2)); if (!(i & 16383) && c.late()) { c.progress(i / total); if (!(i & 1048575)) disc.show({ power: glow }); yield; } } disc.show({ power: glow });
@@ -132,7 +132,7 @@ figure({
   id: "double-pendulum", name: "All the double pendulums", family: "Chaos", kind: "simulation", palette: "storm",
   text: "Each point is a double pendulum let go from its own two angles. In the calm heart they swing together; elsewhere neighbours part.",
   tex: "H=\\frac{p_1^2+2p_2^2-2p_1p_2\\cos(\\theta_1-\\theta_2)}{2\\left(1+\\sin^2(\\theta_1-\\theta_2)\\right)}-2\\cos\\theta_1-\\cos\\theta_2", source: "Daniel Bernoulli, 1738, for small swings; picture after Jeremy Heyl, 2008",
-  params: { time: [9, 2, 24, .5, "Time"], bands: [1, 1, 5, 1, "Bands of colour"], second: [1, 0, 1, 1, "First arm, or second"] },
+  params: { time: [9, 2, 24, .5, "Time"], bands: [1, 1, 5, 1, "Bands of colour"], second: [1, 0, 1, 1, "Colour", ["First arm", "Second arm"]] },
   cells: 512, steps: p => Math.round(p.time / .02),
   glsl: `vec4 start(ivec2 c, vec2 q) { return vec4((q - .5) * TAU, 0, 0); }
   vec4 f_(vec4 s) { float d = s.x - s.y, C = cos(d), S = sin(d), D = 1. + S * S, a = (s.z - s.w * C) / D, b = (2. * s.w - s.z * C) / D, h = s.z * s.w * S / D - (s.z * s.z + 2. * s.w * s.w - 2. * s.z * s.w * C) * S * C / (D * D); return vec4(a, b, -2. * sin(s.x) - h, -sin(s.y) + h); }

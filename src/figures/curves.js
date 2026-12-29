@@ -10,12 +10,12 @@ figure({
   id: "maurer-rose", name: "Maurer rose", family: "Curves", kind: "plane", palette: "ember", play: "step", view: { x: 0, y: 0, width: 2.16, height: 2.16 },
   text: "Walk on a rose in equal steps of a few degrees and join the stops. The straight lines weave a second flower.",
   tex: "r=\\sin n\\theta,\\qquad\\theta_k=k\\,d,\\quad k=0,\\dots,360", source: "Peter Maurer, 1987",
-  params: { petals: [6, 2, 12, 1, "n"], step: [71, 1, 179, 1, "Step d, in degrees"], rose: [1, 0, 1, 1, "The rose itself"], width: [1, .3, 4, .1, "Line width"] },
+  params: { petals: [6, 2, 12, 1, "n"], step: [71, 1, 179, 1, "Step d, in degrees"], rose: [1, 0, 1, 1, "The rose itself", ["Hidden", "Shown"]], width: [1, .3, 4, .1, "Line width"] },
   lucky: r => ({ petals: 2 + Math.floor(11 * r()), step: [29, 47, 71, 97, 31, 19, 113, 139, 67, 83, 151, 41][Math.floor(12 * r())], width: .6 + r() }),
   *draw(c) {
     const { petals, step, rose, width } = c.p, g = c.g, at = t => { const r = Math.sin(petals * t); return [r * Math.cos(t), r * Math.sin(t)]; };
     for (let k = 0; k < 360; k++) { const a = at(k * step * Math.PI / 180), b = at((k + 1) * step * Math.PI / 180), d = Math.hypot(a[0] - b[0], a[1] - b[1]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineWidth = 1.4 * width * c.hair; g.strokeStyle = c.ink(.42 + .5 * Math.min(1, Math.hypot(a[0] + b[0], a[1] + b[1]) / 2), .8); g.stroke(); if (c.late()) { c.progress(k / 360); yield; } }
-    if (rose) { c.path(Array.from({ length: 1441 }, (_, i) => at(TAU * i / 1440)).flat()); g.lineWidth = 4 * width * c.hair; g.strokeStyle = c.ink(1); g.stroke(); }
+    if (rose || petals * step % 180 === 0) { c.path(Array.from({ length: 1441 }, (_, i) => at(TAU * i / 1440)).flat()); g.lineWidth = 4 * width * c.hair; g.strokeStyle = c.ink(1); g.stroke(); }
   },
 });
 figure({
@@ -54,7 +54,7 @@ figure({
 figure({
   id: "rolling-circles", name: "Rolling circles", family: "Curves", kind: "plane", palette: "glacier",
   text: "A pen in a hole of a small wheel that rolls inside a large one. The toy of every childhood, and the epicycles of Ptolemy.",
-  tex: "\\begin{aligned}x&=(R-r)\\cos t+d\\cos\\tfrac{R-r}r t\\\\y&=(R-r)\\sin t-d\\sin\\tfrac{R-r}r t\\end{aligned}", source: "Albrecht Dürer, 1525; toy by Denys Fisher, 1965",
+  tex: "\\begin{aligned}x&=(R-r)\\cos t+d\\cos\\tfrac{R-r}r t\\\\y&=(R-r)\\sin t-d\\sin\\tfrac{R-r}r t\\end{aligned}", source: "Wheel outside: Albrecht Dürer, 1525; inside: La Hire, Leibniz and Newton; toy by Denys Fisher, 1965",
   params: { teeth: [96, 40, 144, 1, "Large wheel R"], wheel: [35, 7, 90, 1, "Small wheel r"], pen: [.8, .1, 1.6, .02, "Place of the pen"], strands: [9, 1, 24, 1, "Strands"], width: [1, .3, 3, .1, "Line width"] },
   *draw(c) {
     const { teeth: R, pen, strands, width } = c.p, r = Math.min(c.p.wheel, R - 4), gcd = (a, b) => b ? gcd(b, a % b) : a, turns = r / gcd(R, r), side = 1.05 * (R - r + r * pen); c.fit(-side, side, -side, side); const n = Math.min(24000, (c.fast ? 70 : 260) * turns * Math.max(1, Math.ceil((R - r) / r / 3)));

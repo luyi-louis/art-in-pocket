@@ -4,7 +4,7 @@ figure({
   id: "penrose-tiling", name: "Penrose tiling", family: "Tilings and numbers", kind: "plane", palette: "dusk",
   text: "Two tiles that cover the plane and never repeat. For one thin rhombus there are φ thick ones, the golden ratio.",
   tex: "\\frac{\\text{thick}}{\\text{thin}}\\longrightarrow\\varphi=\\frac{1+\\sqrt5}2", source: "Roger Penrose, 1974; division into triangles: Raphael Robinson",
-  params: { depth: [6, 2, 8, 1, "Divisions"], kites: [0, 0, 1, 1, "Rhombi, or kites and darts"], joint: [1, 0, 3, .1, "Joints"], mix: [.35, 0, 1, .05, "Variety of the colours"] },
+  params: { depth: [6, 2, 8, 1, "Divisions"], kites: [0, 0, 1, 1, "Tiles", ["Rhombi", "Kites and darts"]], joint: [1, 0, 3, .1, "Joints"], mix: [.35, 0, 1, .05, "Variety of the colours"] },
   *draw(c) {
     const { depth, kites, joint, mix } = c.p, G = (1 + Math.sqrt(5)) / 2, g = c.g, cut = (a, b, k) => [a[0] + (b[0] - a[0]) / k, a[1] + (b[1] - a[1]) / k]; let list = []; // a triangle: kind, apex, two other corners
     for (let i = 0; i < 10; i++) { const p = k => [Math.cos((2 * k - 1) * Math.PI / 10), Math.sin((2 * k - 1) * Math.PI / 10)], b = p(i), d = p(i + 1); list.push(kites ? [0, ...(i % 2 ? [d, [0, 0], b] : [b, [0, 0], d])] : [0, [0, 0], ...(i % 2 ? [b, d] : [d, b])]); }
@@ -21,7 +21,7 @@ figure({
   id: "hyperbolic-tiling", name: "Tiling of the hyperbolic plane", family: "Tilings and numbers", kind: "shader", palette: "lagoon", view: { x: 0, y: 0, width: 2.1, height: 2.1 },
   text: "In a world whose edge can never be reached, all these tiles have the same size. Escher's angels and devils live there.",
   tex: "\\{p,q\\}:\\qquad\\frac1p+\\frac1q<\\frac12,\\qquad\\mathrm ds=\\frac{2\\,|\\mathrm dz|}{1-|z|^2}", source: "Eugenio Beltrami, 1868; Henri Poincaré, 1882; M. C. Escher, 1960",
-  params: { sides: [7, 3, 12, 1, "Sides of a tile p"], more: [0, 0, 6, 1, "Tiles round a corner, above the least"], look: [0, 0, 2, 1, "Triangles, tiles, lines"], shift: [0, 0, .9, .01, "Walk away from the centre"] },
+  params: { sides: [7, 3, 12, 1, "Sides of a tile p"], more: [0, 0, 6, 1, "Tiles round a corner, above the least"], look: [0, 0, 2, 1, "Show", ["Triangles", "Tiles", "Lines"]], shift: [0, 0, .9, .01, "Walk away from the centre"] },
   glsl: `vec3 paint(vec2 z) {
     float r2 = dot(z, z); if (r2 > .9995) return ink(.0); float edge = pixel * 2. / (1. - r2);
     { float a = shift; vec2 n = z - vec2(a, 0), d = vec2(1, 0) - a * z; z = divc(n, d); }                     // a walk is a map of the disc onto itself
@@ -40,7 +40,7 @@ figure({
 });
 figure({
   id: "quasicrystal", name: "Quasicrystal of waves", family: "Tilings and numbers", kind: "shader", palette: "glacier", play: "phase", view: { x: 0, y: 0, width: 2, height: 2 },
-  text: "Plane waves from evenly spaced directions, added. With five or seven, order without repetition: the alloys of Dan Shechtman.",
+  text: "Plane waves from evenly spaced directions, added. With five, seven or more, order without repetition. The alloy of Dan Shechtman has the symmetry of five.",
   tex: "I(\\mathbf r)=\\sum_{j=1}^N\\cos(\\mathbf k_j\\cdot\\mathbf r+\\varphi_j)", source: "Dan Shechtman, 1982, for the crystals", seen: "Idea seen in Math Art Gallery (MIT).",
   params: { waves: [7, 3, 15, 1, "Waves N"], scale: [44, 8, 90, 1, "Fineness"], phase: [0, 0, 6.28, .02, "Phase"], folds: [1, .5, 5, .1, "Folds of the colours"] },
   glsl: `vec3 paint(vec2 p) { float s = 0.; for (float j = 0.; j < waves; j++) { float a = PI * j / waves; s += cos(scale * dot(p, vec2(cos(a), sin(a))) + phase * (mod(j, 2.) < .5 ? 1. : -1.)); } s /= sqrt(waves);
@@ -92,7 +92,7 @@ figure({
   id: "gaussian-primes", name: "Gaussian primes", family: "Tilings and numbers", kind: "plane", palette: "gold",
   text: "Whole numbers with a second, imaginary part also have their primes. In the plane they make a snowflake with four axes.",
   tex: "a+b\\,\\mathrm i\\in\\mathbb Z[\\mathrm i]", source: "Carl Friedrich Gauss, 1832",
-  params: { extent: [60, 12, 200, 2, "Extent"], size: [.92, .5, 1.3, .02, "Size of the dots"], round: [0, 0, 1, 1, "Squares or discs"], glow: [.6, 0, 1, .05, "Fading outwards"] },
+  params: { extent: [60, 12, 200, 2, "Extent"], size: [.92, .5, 1.3, .02, "Size of the dots"], round: [0, 0, 1, 1, "Show", ["Squares", "Discs"]], glow: [.6, 0, 1, .05, "Fading outwards"] },
   *draw(c) {
     const { extent: n, size, round, glow } = c.p, most = 2 * n * n + 2, prime = new Uint8Array(most + 1).fill(1); prime[0] = prime[1] = 0; for (let i = 2; i * i <= most; i++) if (prime[i]) for (let j = i * i; j <= most; j += i) prime[j] = 0; c.fit(-n - 1, n + 1, -n - 1, n + 1); const g = c.g;
     for (let r = 0; r <= n; r++) { for (let a = -r; a <= r; a++) for (const [x, y] of r ? [[a, r], [a, -r], ...(Math.abs(a) < r ? [[r, a], [-r, a]] : [])] : [[0, 0]]) { const m = x && y ? x * x + y * y : Math.abs(x + y), is = x && y ? prime[m] : prime[m] && m % 4 === 3; if (!is) continue; const d = Math.hypot(x, y) / n; g.fillStyle = c.ink(Math.max(.25, 1 - glow * .75 * d)); g.beginPath(); round ? g.arc(x, y, size / 2, 0, TAU) : g.rect(x - size / 2, y - size / 2, size, size); g.fill(); } if (c.late()) { c.progress(r / n); yield; } }
@@ -101,7 +101,7 @@ figure({
 figure({
   id: "sum-of-roots", name: "Roots of many polynomials", family: "Tilings and numbers", kind: "plane", palette: "ember", view: { x: 0, y: 0, width: 3.6, height: 3.6 },
   text: "All the polynomials whose coefficients are 1 or −1, and every one of their roots. The lace on the edge is made of dragons.",
-  tex: "\\pm1\\pm z\\pm z^2\\pm\\dots\\pm z^n=0", source: "John Littlewood, 1966; pictures by Dan Christensen and Sam Derbyshire, about 2006",
+  tex: "\\pm1\\pm z\\pm z^2\\pm\\dots\\pm z^n=0", source: "John Littlewood, 1966; pictures by Sam Derbyshire, 2009, after Dan Christensen",
   params: { degree: [13, 6, 15, 1, "Degree n"], turn: [0, 0, 1.57, .02, "Argument of the other coefficient"], glow: [.7, .4, 1.6, .05, "Contrast"] },
   *draw(c) {
     const { degree: n, turn, glow } = c.p, plate = c.cloud(), total = 2 ** n, zr = new Float64Array(n), zi = new Float64Array(n), co = -Math.cos(turn), si = Math.sin(turn), step = c.fast ? 7 : 1;

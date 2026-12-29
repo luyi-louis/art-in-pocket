@@ -3,7 +3,7 @@
 figure({
   id: "mandelbrot-set", name: "Mandelbrot set", family: "Fractals", kind: "shader", palette: "dusk",
   text: "Square, add c, begin again. The dark heart gathers the values of c for which the sequence never escapes.",
-  tex: "z_{n+1}=z_n^2+c,\\qquad z_0=0", source: "Benoit Mandelbrot, 1980",
+  tex: "z_{n+1}=z_n^2+c,\\qquad z_0=0", source: "Robert Brooks and Peter Matelski, 1978; Benoit Mandelbrot, 1980",
   params: { power: [2, 2, 6, 1, "Power"], bands: [3, 1, 12, .5, "Bands of colour"] },
   view: { x: -.6, y: 0, width: 3, height: 2.6 },
   glsl: `vec3 paint(vec2 c) {
@@ -111,7 +111,7 @@ figure({
 });
 figure({
   id: "menger-sponge", name: "Menger sponge", family: "Fractals", kind: "march", palette: "copper", turn: [.62, .5], reach: 1.75,
-  text: "Drill a cube through its three faces, then each of the twenty cubes left. Cut across a corner, it is made of stars.",
+  text: "Drill a cube right through, in its three directions, then each of the twenty cubes left. Cut across a corner, it is made of stars.",
   tex: "\\dim=\\frac{\\ln20}{\\ln3}\\simeq2{.}727", source: "Karl Menger, 1926",
   params: { depth: [4, 1, 6, 1, "Times drilled"], cut: [3, 0, 3, .05, "Cut across the corner"] },
   glsl: `float sponge(vec3 p) { vec3 b = abs(p) - 1.; float d = min(max(b.x, max(b.y, b.z)), 0.) + length(max(b, 0.)), s = 1.; for (float i = 0.; i < depth; i++) { vec3 a = mod(p * s, 2.) - 1.; s *= 3.; vec3 r = abs(1. - 3. * abs(a)); float c = (min(max(r.x, r.y), min(max(r.y, r.z), max(r.z, r.x))) - 1.) / s; d = max(d, c); } return d; }
@@ -157,7 +157,7 @@ figure({
   id: "apollonian-gasket", name: "Apollonian gasket", family: "Fractals", kind: "plane", palette: "glacier", view: { x: 0, y: 0, width: 2.1, height: 2.1 },
   text: "In each gap between three circles, the one circle that touches them all; and again. All the curvatures obey one equation.",
   tex: "(k_1+k_2+k_3+k_4)^2=2\\,(k_1^2+k_2^2+k_3^2+k_4^2)", source: "Apollonius of Perga, about 200 BC; René Descartes, 1643",
-  params: { first: [.4641, .26, .6, .0001, "Radius of the first circle"], turn: [90, 0, 360, 5, "Turn, in degrees"], fine: [1, .4, 4, .1, "Smallest circles"], look: [0, 0, 1, 1, "Discs or rings"] },
+  params: { first: [.4641, .26, .6, .0001, "Radius of the first circle"], turn: [90, 0, 360, 5, "Turn, in degrees"], fine: [1, .4, 4, .1, "Smallest circles"], look: [0, 0, 1, 1, "Show", ["Discs", "Rings"]] },
   play: "first",
   *draw(c) {
     const { turn, fine, look } = c.p, g = c.g, a = c.p.first, least = fine * 1.6 * c.hair, w = turn * Math.PI / 180; // circles as [curvature, curvature × centre], solutions of one linear step each
@@ -173,7 +173,7 @@ figure({
 figure({
   id: "koch-snowflake", name: "Koch snowflake", family: "Fractals", kind: "plane", palette: "glacier", view: { x: 0, y: 0, width: 2.12, height: 2.12 },
   text: "An endless coast round a finite land. Turned by thirty degrees and shrunk, the snowflake nests within itself.",
-  tex: "\\text{length}=3\\left(\\tfrac43\\right)^n\\to\\infty,\\qquad\\text{area}\\to\\tfrac85\\,A_0", source: "Helge von Koch, 1904",
+  tex: "\\text{length}=3\\left(\\tfrac43\\right)^n\\to\\infty,\\qquad\\text{area}\\to\\tfrac85\\,A_0", source: "Helge von Koch, 1904, for the curve; Edward Kasner, about 1920, for the snowflake",
   params: { order: [5, 0, 6, 1, "Order n"], nests: [9, 1, 14, 1, "Snowflakes nested"], point: [60, 20, 85, 1, "Angle of the points, in degrees"], turn: [30, 0, 60, 1, "Turn of each"] },
   play: "point",
   *draw(c) {
@@ -198,7 +198,7 @@ figure({
   id: "pascal-triangle", name: "Pascal's triangle, remainders", family: "Fractals", kind: "plane", palette: "orchid",
   text: "Pascal's triangle, each number replaced by its remainder. Modulo two, it is the triangle of Sierpiński.",
   tex: "\\binom nk\\bmod m", source: "Blaise Pascal, 1654; Wacław Sierpiński, 1915",
-  params: { rows: [128, 16, 512, 16, "Rows"], modulus: [2, 2, 16, 1, "Modulus m"], round: [0, 0, 1, 1, "Hexagons or discs"] },
+  params: { rows: [128, 16, 512, 16, "Rows"], modulus: [2, 2, 16, 1, "Modulus m"], round: [0, 0, 1, 1, "Show", ["Hexagons", "Discs"]] },
   *draw(c) {
     const { rows, modulus: m, round } = c.p, g = c.g, h = Math.sqrt(3) / 2; c.fit(-rows / 2 - .5, rows / 2 + .5, -rows * h, h); let line = [1]; const R = 1 / Math.sqrt(3) * 1.02, hex = [0, 1, 2, 3, 4, 5].map(k => [R * Math.sin(k * Math.PI / 3), R * Math.cos(k * Math.PI / 3)]);
     for (let n = 0; n < rows; n++) { const by = new Map(); line.forEach((v, k) => { if (v) (by.get(v) ?? by.set(v, []).get(v)).push(k); }); for (const [v, list] of by) { g.beginPath(); for (const k of list) { const x = k - n / 2, y = -n * h; if (round) { g.moveTo(x + .46, y); g.arc(x, y, .46, 0, TAU); } else { hex.forEach((p, i) => i ? g.lineTo(x + p[0], y + p[1]) : g.moveTo(x + p[0], y + p[1])); g.closePath(); } } g.fillStyle = c.ink(m === 2 ? .55 + .4 * n / rows : .25 + .72 * v / (m - 1)); g.fill(); } line = [1, ...line.slice(1).map((v, i) => (v + line[i]) % m), 1]; if (c.late()) { c.progress(n / rows); yield; } }
