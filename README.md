@@ -7,7 +7,7 @@ Pictures computed from equations, on a phone or in a browser: fractals, strange 
 Nothing is drawn by a generative model. Nothing is fetched from the network. The pictures are yours.
 
 - **In a browser**: open `src/index.html`. No installation, no server.
-- **On Android 8 or later**: `tools/build-android.sh`, or the package of the latest release. The application asks for no permission. Pictures go to *Pictures/Art in Pocket*.
+- **On Android 8 or later**: build the package with `tools/build-android.sh`. The application asks for no permission. Pictures go to *Pictures/Art in Pocket*.
 
 ## What it does
 
