@@ -1,9 +1,9 @@
-// A headless Chromium driven through its debugging pipe: no library, no network. Never more than two at a time on the computer.
+// A headless Chromium driven through its debugging pipe: no library, no network. One at a time on the computer; BROWSERS=2 for two, when it has nothing else to do.
 // SPDX-License-Identifier: Apache-2.0
 "use strict";
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { spawn } = require("node:child_process");
 const sleep = ms => new Promise(ok => setTimeout(ok, ms));
-async function seat(count = Number(process.env.BROWSERS ?? 2)) { // a place among `count`, kept as a folder that holds the number of its process
+async function seat(count = Number(process.env.BROWSERS ?? 1)) { // a place among `count`, kept as a folder that holds the number of its process
   for (;;) { for (let i = 0; i < count; i++) { const at = path.join(os.tmpdir(), `art-in-pocket-browser-${i}`); try { fs.mkdirSync(at); fs.writeFileSync(path.join(at, "pid"), String(process.pid)); return at; } catch { let alive = true; try { process.kill(Number(fs.readFileSync(path.join(at, "pid"), "utf8")), 0); } catch (e) { alive = e.code === "ENOENT" ? Date.now() - (fs.statSync(at, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) < 5000 : e.code === "EPERM"; } if (!alive) fs.rmSync(at, { recursive: true, force: true }); } } await sleep(400); }
 }
 async function open({ width = 384, height = 832, scale = 2, mobile = true, page = path.resolve(__dirname, "../src/index.html") } = {}) {

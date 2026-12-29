@@ -34,10 +34,11 @@ h2{font-size:1.06rem;color:var(--accent);margin:26px 0 12px;padding-bottom:6px;b
 #panel{overflow-y:auto;overscroll-behavior:contain;padding:0 16px 32px;border-top:1px solid var(--border)}
 .acts{position:sticky;top:0;z-index:1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;padding:10px 0;background:var(--bg)}
 .acts button{border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:.82rem;line-height:1.15;padding:5px 2px}.acts svg{width:22px;height:22px;margin-bottom:2px}.acts button.main,.acts button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:600}
-.slide{display:grid;grid-template-columns:1fr auto;align-items:center;margin:4px 0}.slide output{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
-.slide input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--accent);touch-action:pan-y}
-.tones{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:10px 0}.tones button{min-height:52px;border:1px solid var(--border);border-radius:6px;overflow:hidden;font-size:.82rem;display:flex;flex-direction:column}.tones i{flex:1;width:100%;min-height:24px}.tones span{padding:2px;width:100%}
-.tones button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:1px;font-weight:600}
+.slide{display:grid;grid-template-columns:minmax(0,1fr) 6.2em;column-gap:28px;align-items:center;margin:6px 0}.slide>span{grid-column:1/-1}
+.track{touch-action:pan-y;padding:0 2px}.track input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent)}@media (any-pointer:coarse){.track input{pointer-events:none}}
+.slide .typed{width:100%;height:44px;font:inherit;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;color:var(--accent);background:none;border:1px solid var(--muted);border-radius:4px;padding:0 8px}
+.pick{margin:10px 0}.pick .chips{flex-wrap:wrap;overflow:visible;padding:6px 0}
+.links{list-style:none;margin:12px 0;padding:0}.links li{border-top:1px solid var(--border);padding:4px 0}.links a{display:block;padding:8px 0 0;line-height:1.3}.links small{display:block;color:var(--muted);font-size:.85rem;padding-bottom:6px}
 .swap{display:flex;border:1px solid var(--accent);border-radius:6px;overflow:hidden;margin:12px 0}.swap button{flex:1;color:var(--accent);border-left:1px solid var(--accent);min-height:44px}.swap button:first-child{border-left:0}.swap button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:600}
 .formula{margin:20px 0;text-align:center}.formula svg{height:auto!important;max-width:100%;fill:currentColor;stroke:none;display:inline-block;margin:0}
 .about p{margin:8px 0}.about a,.page a.out{color:var(--accent)}

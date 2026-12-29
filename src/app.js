@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The screens: the gallery of all the figures, one figure with its settings, the pictures kept, the sources.
 "use strict";
-const VERSION = "0.1.0", PROJECT = "https://github.com/luyi-louis/art-in-pocket";
+const VERSION = "0.2.0", PROJECT = "https://github.com/luyi-louis/art-in-pocket";
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const FAMILIES = [...new Set(FIGURES.map(f => f.family))], view = $("view"), root = document.currentScript.src.replace(/app\.js$/, "");
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -10,13 +10,13 @@ let leave = () => {}; // what the screen being left must stop
 // ---------------------------------------------------------------- addresses: a figure and all its settings
 function address(f, s) {
   const start = settingsOf(f), q = new URLSearchParams(); for (const [k, v] of Object.entries(s.p)) if (v !== start.p[k]) q.set(k, v);
-  if (s.palette !== start.palette) q.set("palette", s.palette); if (s.light !== start.light) q.set("light", s.light ? 1 : 0); if (s.seed !== start.seed) q.set("seed", s.seed);
+  if (s.palette !== start.palette) q.set("palette", s.palette); if (s.way !== start.way) q.set("colours", s.way); if (s.way === "across" && s.angle !== start.angle) q.set("angle", s.angle); if (s.light !== start.light) q.set("light", s.light ? 1 : 0); if (s.seed !== start.seed) q.set("seed", s.seed);
   for (const k of ["x", "y", "zoom"]) if (Math.abs(s.view[k] - start.view[k]) > 1e-9) q.set("view-" + k, Number(s.view[k].toPrecision(9)));
   const text = q.toString(); return `#/f/${f.id}${text ? "?" + text : ""}`;
 }
 function fromAddress(f, text) {
   const q = new URLSearchParams(text), p = {}, had = k => q.get(k) ?? undefined; for (const k of Object.keys(f.params ?? {})) if (q.has(k)) p[k] = q.get(k);
-  return settingsOf(f, { p, palette: had("palette"), light: q.has("light") ? q.get("light") === "1" : undefined, seed: had("seed"), view: { x: had("view-x"), y: had("view-y"), zoom: had("view-zoom") } });
+  return settingsOf(f, { p, palette: had("palette"), way: had("colours"), angle: had("angle"), light: q.has("light") ? q.get("light") === "1" : undefined, seed: had("seed"), view: { x: had("view-x"), y: had("view-y"), zoom: had("view-zoom") } });
 }
 function tell(text) { $("told").textContent = text; $("told").hidden = false; clearTimeout(tell.timer); tell.timer = setTimeout(() => { $("told").hidden = true; }, 3200); }
 
@@ -34,17 +34,20 @@ function gallery() {
 // ---------------------------------------------------------------- one figure
 const SIZES = [["Screen", () => { const k = devicePixelRatio || 1; return [Math.round(screen.width * k), Math.round(screen.height * k)]; }], ["Square", () => [2048, 2048]], ["Large square", () => [4096, 4096]], ["Landscape 4K", () => [3840, 2160]], ["A4 sheet, 300 dots per inch", () => [2480, 3508]], ["A3 sheet, 300 dots per inch", () => [3508, 4961]]];
 const DECIMALS = step => (String(step).split(".")[1] ?? "").length;
+/** A value as it is shown: the decimals of the step, and those that were typed. */
+const shown = (v, step) => { const least = v.toFixed(DECIMALS(step)); return Number(least) === v ? least : String(v); };
 function workshop(f, s) {
   const turned = f.kind === "march" || f.kind === "space"; let job = null, playing = 0, closed = false;
   view.classList.add("stage");
   view.innerHTML = `<div class="work"><div id="stage" role="img" aria-label="${esc(f.name)}"><canvas></canvas><canvas hidden></canvas><div id="gauge"><i></i></div><p id="failed" role="alert" hidden></p><button id="leave" aria-label="Show the settings">${icon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")}</button></div>
     <div id="panel"><div class="acts"><button data-act="chance">${icon("M4 7h3c5 0 5 10 10 10h3M4 17h3c5 0 5-10 10-10h3M17 4l3 3-3 3M17 14l3 3-3 3")}Surprise</button><button data-act="play" aria-pressed="false">${icon("M8 5l11 7-11 7z")}<span>${turned ? "Turn" : "Play"}</span></button><button data-act="start">${icon("M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5")}Start</button><button data-act="save" class="main">${icon("M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14")}Save</button></div>
-    <div id="slides"></div><div class="swap" role="group" aria-label="Ground"><button data-light="0">Dark ground</button><button data-light="1">Light ground</button></div><div class="tones" role="group" aria-label="Colours"></div>
-    <div class="about">${EQUATIONS[f.id] ? `<div class="formula" role="img" aria-label="${esc(f.tex)}">${EQUATIONS[f.id]}</div>` : ""}<p>${esc(f.text)}</p><p class="note">${esc(f.source)}</p>${f.seen ? `<p class="note">${esc(f.seen)}</p>` : ""}</div></div></div>`;
+    <div id="slides"></div><div class="swap" role="group" aria-label="Ground"><button data-light="0">Black ground</button><button data-light="1">Light ground</button></div>
+    <div class="about">${EQUATIONS[f.id] ? `<div class="formula" role="img" aria-label="${esc(f.tex)}">${EQUATIONS[f.id]}</div>` : ""}<p>${esc(f.text)}</p>${(f.more ?? []).map(t => `<p>${esc(t)}</p>`).join("")}<p class="note">${esc(f.source)}</p>${f.links?.length ? `<ul class="links">${f.links.map(([name, at, open]) => `<li><a href="${esc(at)}" target="_blank" rel="noopener">${esc(name)}</a><small>${esc(new URL(at).hostname.replace(/^www\./, ""))}${open ? ", open access" : ", on subscription"}</small></li>`).join("")}</ul>` : ""}${f.seen ? `<p class="note">${esc(f.seen)}</p>` : ""}</div></div></div>`;
   const stage = $("stage"), layers = [...stage.querySelectorAll("canvas")], gauge = stage.querySelector("#gauge i"), playable = turned || f.play; if (!playable) view.querySelector("[data-act=play]").hidden = true;
   const controls = () => {
-    $("slides").innerHTML = Object.entries(f.params ?? {}).map(([k, [, least, most, step, label]]) => `<label class="slide"><span>${esc(label)}</span><output>${s.p[k].toFixed(DECIMALS(step))}</output><input type="range" data-param="${k}" min="${least}" max="${most}" step="${step}" value="${s.p[k]}"></label>`).join("");
-    view.querySelector(".tones").innerHTML = Object.entries(PALETTES).map(([k, [name]]) => { const r = ramp(k, s.light); return `<button data-palette="${k}" aria-pressed="${k === s.palette}"><i style="background:linear-gradient(90deg,${[0, .2, .4, .6, .8, 1].map(t => css(r, t)).join()})"></i><span>${name}</span></button>`; }).join("");
+    const slider = (k, least, most, step, label, v) => `<div class="slide" data-of="${k}"><span id="name-${k}">${esc(label)}</span><div class="track"><input type="range" aria-labelledby="name-${k}" min="${least}" max="${most}" step="${step}" value="${v}"></div><input type="text" class="typed" inputmode="${least < 0 ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done" aria-labelledby="name-${k}" value="${shown(v, step)}"></div>`;
+    const choice = (k, label, names, now) => `<div class="pick"><span id="name-${k}">${esc(label)}</span><div class="chips" role="group" aria-labelledby="name-${k}">${names.map(([v, name]) => `<button data-pick="${k}" data-value="${v}" aria-pressed="${v === now}">${esc(name)}</button>`).join("")}</div></div>`;
+    $("slides").innerHTML = Object.entries(f.params ?? {}).map(([k, [, least, most, step, label, names]]) => names ? choice(k, label, names.map((n, i) => [least + i * step, n]), s.p[k]) : slider(k, least, most, step, label, s.p[k])).join("") + (f.meant?.(s.p) ? "" : choice("way", "Colours", Object.entries(WAYS), s.way) + (s.way === "across" ? slider("angle", 0, 359, 1, "Direction, in degrees", s.angle) : ""));
     view.querySelectorAll("[data-light]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.light === "1") === s.light)));
   };
   const remember = () => { history.replaceState(null, "", address(f, s)); heart(); };
@@ -61,14 +64,26 @@ function workshop(f, s) {
   let wait = 0; const final = (ms = 0) => { clearTimeout(wait); wait = setTimeout(async () => { again = false; await draw(); }, ms); };
   const halt = () => { if (!playing) return; cancelAnimationFrame(playing); playing = 0; const b = view.querySelector("[data-act=play]"); b.setAttribute("aria-pressed", "false"); };
   // sliders: a quick sketch while the finger moves, the real picture when it stops
-  $("panel").addEventListener("input", e => { const k = e.target.dataset.param; if (!k) return; halt(); s.p[k] = Number(e.target.value); e.target.closest("label").querySelector("output").textContent = s.p[k].toFixed(DECIMALS(f.params[k][3])); remember(); if (f.kind !== "simulation") { draft(); final(350); } else final(350); });
+  const put = (k, v) => { if (k === "angle") s.angle = v; else s.p[k] = v; }, stepOf = k => k === "angle" ? 1 : f.params[k][3];
+  const moving = k => { halt(); remember(); if (f.kind !== "simulation") draft(); final(350); };
+  $("panel").addEventListener("input", e => { if (e.target.type !== "range") return; const row = e.target.closest(".slide"), k = row.dataset.of, v = Number(Number(e.target.value).toFixed(6)); put(k, v); row.querySelector(".typed").value = shown(v, stepOf(k)); moving(k); });
+  // a value typed: any within the range, the nearest end beyond it
+  $("panel").addEventListener("change", e => { if (!e.target.matches(".typed")) return; const row = e.target.closest(".slide"), k = row.dataset.of, v = Number(e.target.value.trim().replace(",", ".").replace("\u2212", "-")); if (e.target.value.trim() !== "" && Number.isFinite(v)) put(k, v); s = settingsOf(f, s); const now = k === "angle" ? s.angle : s.p[k]; e.target.value = shown(now, stepOf(k)); row.querySelector("[type=range]").value = now; moving(k); });
+  $("panel").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".typed")) e.target.blur(); });
+  $("panel").addEventListener("focusin", e => { if (e.target.matches(".typed")) e.target.select(); });
+  // under a finger, a slider moves only when it is drawn sideways, from where it stands: scrolling the page or a mere touch changes nothing
+  let drag = null; const release = () => { drag = null; };
+  $("panel").addEventListener("pointerdown", e => { const track = e.target.closest(".track"); if (track && getComputedStyle(track.firstChild).pointerEvents === "none") { const i = track.firstChild; drag = { id: e.pointerId, x: e.clientX, i, from: Number(i.value), going: false }; } });
+  $("panel").addEventListener("pointermove", e => { if (!drag || e.pointerId !== drag.id) return; const { i } = drag, dx = e.clientX - drag.x; if (!drag.going) { if (Math.abs(dx) < 6) return; drag.going = true; drag.x = e.clientX; try { i.parentNode.setPointerCapture(e.pointerId); } catch { /* a finger already gone */ } return; }
+    const was = i.value; i.value = drag.from + dx / (i.clientWidth - 22) * (i.max - i.min); if (i.value !== was) i.dispatchEvent(new Event("input", { bubbles: true })); });
+  for (const type of ["pointerup", "pointercancel"]) $("panel").addEventListener(type, release);
   $("panel").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.palette || b.dataset.light) { if (b.dataset.palette) s.palette = b.dataset.palette; else s.light = b.dataset.light === "1"; controls(); remember(); final(); return; }
+    if (b.dataset.pick || b.dataset.light) { const k = b.dataset.pick; if (!k) s.light = b.dataset.light === "1"; else if (k === "way") s.way = b.dataset.value; else s.p[k] = Number(b.dataset.value); halt(); controls(); remember(); final(); (k ? $("slides").querySelector(`[data-pick="${k}"][aria-pressed=true]`) : b).focus({ preventScroll: true }); return; }
     if (b.dataset.act === "chance" || b.dataset.act === "start") { halt(); const at = b.dataset.act === "chance" && turned ? s.view : null; s = b.dataset.act === "chance" ? chance(f) : settingsOf(f); if (at) s.view = at; controls(); remember(); final(); }
     if (b.dataset.act === "save") { halt(); save(f, s); }
     if (b.dataset.act === "play") { if (playing) { halt(); final(); return; } b.setAttribute("aria-pressed", "true"); let last = performance.now(), way = 1; const step = now => { const dt = Math.min(.1, (now - last) / 1000); last = now;
-      if (turned) s.view.x += .5 * dt; else { const [, least, most, grain] = f.params[f.play], v = s.p[f.play] + way * dt * (most - least) / 24; if (v >= most || v <= least) way = -way; s.p[f.play] = Math.min(most, Math.max(least, v)); const i = view.querySelector(`[data-param="${f.play}"]`); i.value = s.p[f.play]; i.closest("label").querySelector("output").textContent = s.p[f.play].toFixed(DECIMALS(grain)); }
+      if (turned) s.view.x += .5 * dt; else { const [, least, most, grain] = f.params[f.play], v = s.p[f.play] + way * dt * (most - least) / 24; if (v >= most || v <= least) way = -way; s.p[f.play] = Math.min(most, Math.max(least, v)); const row = view.querySelector(`[data-of="${f.play}"]`); row.querySelector("[type=range]").value = s.p[f.play]; row.querySelector(".typed").value = s.p[f.play].toFixed(DECIMALS(grain)); }
       if (!busy) draft(); playing = requestAnimationFrame(step); }; playing = requestAnimationFrame(step); }
   });
   // fingers: one moves or turns, two enlarge
@@ -148,3 +163,5 @@ view.addEventListener("click", e => { if (e.target.closest(".card") && /^(#\/?)?
 $("back").onclick = () => { if (history.length > 1) history.back(); else location.hash = "#/"; }; $("wide").onclick = () => alone(true);
 addEventListener("keydown", e => { if (e.key === "Escape") alone(false); }); addEventListener("hashchange", route); document.addEventListener("visibilitychange", () => { if (document.hidden) view.querySelector("[data-act=play][aria-pressed=true]")?.click(); });
 tellTheme(); route();
+// the edition for Linux writes a picture itself, and says where
+addEventListener("pocket-saved", e => { e.preventDefault(); tell(e.detail.error ? `Not saved: ${e.detail.error}` : `Saved in ${e.detail.folder}.`); });
