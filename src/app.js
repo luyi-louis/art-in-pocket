@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // The screens: the gallery of all the figures, one figure with its settings, the pictures kept, the sources.
 "use strict";
-const VERSION = "0.3.0", PROJECT = "https://github.com/luyi-louis/art-in-pocket";
+const VERSION = "0.4.0", PROJECT = "https://github.com/luyi-louis/art-in-pocket";
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const FAMILIES = [...new Set(FIGURES.map(f => f.family))], view = $("view"), root = document.currentScript.src.replace(/app\.js$/, "");
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -23,9 +23,9 @@ function tell(text) { $("told").textContent = text; $("told").hidden = false; cl
 // ---------------------------------------------------------------- gallery
 const wanted = { text: "", family: "" };
 function gallery() {
-  view.innerHTML = `<div class="page"><div class="find"><input type="search" aria-label="Search the figures" placeholder="Search ${FIGURES.length} figures" value="${esc(wanted.text)}"><div class="chips" role="group" aria-label="Families"><button data-family="" aria-pressed="${!wanted.family}">All</button>${FAMILIES.map(n => `<button data-family="${esc(n)}" aria-pressed="${wanted.family === n}">${esc(n)}</button>`).join("")}</div></div><div id="found"></div></div>`;
-  const fill = () => { const words = plain(wanted.text).split(/\s+/).filter(Boolean), list = FIGURES.filter(f => (!wanted.family || f.family === wanted.family) && words.every(w => plain([f.name, f.family, f.text, f.source].join(" ")).includes(w)));
-    $("found").innerHTML = list.length ? FAMILIES.filter(n => list.some(f => f.family === n)).map(n => { const some = list.filter(f => f.family === n); return `<h2>${esc(n)}<small>${some.length}</small></h2><div class="wall">${some.map(f => `<a class="card" href="#/f/${f.id}"><img src="${root}thumbs/${f.id}.webp" alt="" loading="lazy" width="320" height="320"><span>${esc(f.name)}</span></a>`).join("")}</div>`; }).join("") : `<p class="note">No figure of that name.</p>`; };
+  view.innerHTML = `<div class="page"><div class="find"><input type="search" aria-label="${say("Search the figures")}" placeholder="${many(FIGURES.length, "Search {n} figure", "Search {n} figures")}" value="${esc(wanted.text)}"><div class="chips" role="group" aria-label="${say("Families")}"><button data-family="" aria-pressed="${!wanted.family}">${say("All")}</button>${FAMILIES.map(n => `<button data-family="${esc(n)}" aria-pressed="${wanted.family === n}">${esc(say(n))}</button>`).join("")}</div></div><div id="found"></div></div>`;
+  const fill = () => { const words = plain(wanted.text).split(/\s+/).filter(Boolean), list = FIGURES.filter(f => (!wanted.family || f.family === wanted.family) && words.every(w => plain([f.name, say(f.family), f.text, f.source].join(" ")).includes(w)));
+    $("found").innerHTML = list.length ? FAMILIES.filter(n => list.some(f => f.family === n)).map(n => { const some = list.filter(f => f.family === n); return `<h2>${SIDE.on ? `<a href="${esc(SIDE.family(n))}">${esc(say(n))}</a>` : esc(say(n))}<small>${some.length}</small></h2><div class="wall">${some.map(f => `<a class="card" href="#/f/${f.id}"><img src="${root}thumbs/${f.id}.webp" alt="" loading="lazy" width="320" height="320"><span>${esc(f.name)}</span></a>`).join("")}</div>`; }).join("") : `<p class="note">${say("No figure of that name.")}</p>`; if ($("find") !== document.activeElement) $("find").value = wanted.text; view.scrollTop = 0; }; gallery.fill = fill;
   view.querySelector("input").addEventListener("input", e => { wanted.text = e.target.value; fill(); });
   view.querySelector(".chips").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; wanted.family = b.dataset.family; view.querySelectorAll(".chips button").forEach(o => o.setAttribute("aria-pressed", String(o === b))); fill(); view.scrollTop = 0; });
   fill();
@@ -39,19 +39,19 @@ const shown = (v, step) => { const least = v.toFixed(DECIMALS(step)); return Num
 function workshop(f, s) {
   const turned = f.kind === "march" || f.kind === "space"; let job = null, playing = 0, closed = false;
   view.classList.add("stage");
-  view.innerHTML = `<div class="work"><div id="stage" role="img" aria-label="${esc(f.name)}"><canvas></canvas><canvas hidden></canvas><div id="gauge"><i></i></div><p id="failed" role="alert" hidden></p><button id="leave" aria-label="Show the settings">${icon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")}</button></div>
-    <div id="panel"><div class="acts"><button data-act="chance">${icon("M4 7h3c5 0 5 10 10 10h3M4 17h3c5 0 5-10 10-10h3M17 4l3 3-3 3M17 14l3 3-3 3")}Surprise</button><button data-act="play" aria-pressed="false">${icon("M8 5l11 7-11 7z")}<span>${turned ? "Turn" : "Play"}</span></button><button data-act="start">${icon("M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5")}Start</button><button data-act="save" class="main">${icon("M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14")}Save</button></div>
+  view.innerHTML = `<div class="work"><div id="stage" role="img" aria-label="${esc(f.name)}"><canvas></canvas><canvas hidden></canvas><div id="gauge"><i></i></div><p id="failed" role="alert" hidden></p><button id="leave" aria-label="${say("Show the settings")}">${icon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")}</button></div>
+    <div id="panel"><div class="acts"><button data-act="chance">${icon("M4 7h3c5 0 5 10 10 10h3M4 17h3c5 0 5-10 10-10h3M17 4l3 3-3 3M17 14l3 3-3 3")}${say("Surprise")}</button><button data-act="play" aria-pressed="false">${icon("M8 5l11 7-11 7z")}<span>${turned ? say("Turn") : say("Play")}</span></button><button data-act="start">${icon("M5 5v5h5M5.5 10a7.5 7.5 0 1 1-1 5")}${say("Start")}</button><button data-act="save" class="main">${icon("M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14")}${say("Save")}</button></div>
     <div id="slides"></div>
-    <div class="about">${EQUATIONS[f.id] ? `<div class="formula" role="img" aria-label="${esc(f.tex)}">${EQUATIONS[f.id]}</div>` : ""}<p>${esc(f.text)}</p>${(f.more ?? []).map(t => `<p>${esc(t)}</p>`).join("")}<p class="note">${esc(f.source)}</p>${f.links?.length ? `<ul class="links">${f.links.map(([name, at, open]) => `<li><a href="${esc(at)}" target="_blank" rel="noopener">${esc(name)}</a><small>${esc(new URL(at).hostname.replace(/^www\./, ""))}${open ? ", open access" : ", on subscription"}</small></li>`).join("")}</ul>` : ""}${f.seen ? `<p class="note">${esc(f.seen)}</p>` : ""}</div></div></div>`;
+    <div class="about">${EQUATIONS[f.id] ? `<div class="formula" role="img" aria-label="${esc(f.tex)}">${EQUATIONS[f.id]}</div>` : ""}<p>${esc(f.text)}</p>${(f.more ?? []).map(t => `<p>${esc(t)}</p>`).join("")}<p class="note">${esc(f.source)}</p>${f.links?.length ? `<ul class="links">${f.links.map(([name, at, open]) => `<li><a href="${esc(at)}" target="_blank" rel="noopener">${esc(name)}</a><small>${(site => open ? say("{site}, open access", { site }) : say("{site}, on subscription", { site }))(esc(new URL(at).hostname.replace(/^www\./, "")))}</small></li>`).join("")}</ul>` : ""}${f.seen ? `<p class="note">${esc(f.seen)}</p>` : ""}</div></div></div>`;
   const stage = $("stage"), layers = [...stage.querySelectorAll("canvas")], gauge = stage.querySelector("#gauge i"), playable = turned || f.play; if (!playable) view.querySelector("[data-act=play]").hidden = true;
   // a slider whose ends are far apart (`log`) goes by equal ratios: as far from 0.1 to 1 as from 1 to 10
   const ratios = k => f.log?.includes(k), spot = (k, v) => { const [, a, b] = f.params[k] ?? []; return ratios(k) ? Math.round(1000 * Math.log(v / a) / Math.log(b / a)) : v; }, valueAt = (k, x) => { const [, a, b] = f.params[k] ?? []; return ratios(k) ? Number((a * (b / a) ** (x / 1000)).toPrecision(2)) : Number(x.toFixed(6)); };
   let pair = PAIR.test(store.get("pair", "")) ? store.get("pair") : "6a1fb0-ffc08a"; const strip = () => { const b = $("slides").querySelector("[data-swap]"), c = spread(s.two); if (b) b.style.background = `linear-gradient(90deg,${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => css(c, i / 8))})`; };
-  const wells = () => `<div class="wells">${s.two.split("-").map((v, i) => `<label><input type="color" data-well="${i}" value="#${v}"><span>${i ? "Second" : "First"} colour</span></label>`).join(`<button data-swap aria-label="Swap the two colours"></button>`)}</div>`;
+  const wells = () => `<div class="wells">${s.two.split("-").map((v, i) => `<label><input type="color" data-well="${i}" value="#${v}"><span>${i ? say("Second colour") : say("First colour")}</span></label>`).join(`<button data-swap aria-label="${say("Swap the two colours")}"></button>`)}</div>`;
   const controls = () => {
     const slider = (k, least, most, step, label, v) => ratios(k) ? sliding(k, 0, 1000, 1, label, v, step) : sliding(k, least, most, step, label, v, step), sliding = (k, least, most, by, label, v, step) => `<div class="slide" data-of="${k}"><span id="name-${k}">${esc(label)}</span><div class="track"><input type="range" aria-labelledby="name-${k}" min="${least}" max="${most}" step="${by}" value="${spot(k, v)}"></div><input type="text" class="typed" inputmode="${least < 0 ? "text" : "decimal"}" autocomplete="off" enterkeyhint="done" aria-labelledby="name-${k}" value="${shown(v, step)}"></div>`;
     const choice = (k, label, names, now) => `<div class="pick"><span id="name-${k}">${esc(label)}</span><div class="chips" role="group" aria-labelledby="name-${k}">${names.map(([v, name]) => `<button data-pick="${k}" data-value="${v}" aria-pressed="${v === now}">${esc(name)}</button>`).join("")}</div></div>`;
-    $("slides").innerHTML = Object.entries(f.params ?? {}).map(([k, [, least, most, step, label, names]]) => names ? choice(k, label, names.map((n, i) => [least + i * step, n]), s.p[k]) : slider(k, least, most, step, label, s.p[k])).join("") + (f.meant?.(s.p) ? "" : choice("lay", "Colours", [["own", WAYS.own], ["spectrum", "Spectrum"], ["two", "Two colours"]], s.way === "own" ? "own" : s.two ? "two" : "spectrum") + (s.two ? wells() : "") + (s.way === "own" ? "" : choice("way", "Laid", Object.entries(WAYS).slice(1), s.way)) + (s.way === "across" ? slider("angle", 0, 359, 1, "Direction, in degrees", s.angle) : ""));
+    $("slides").innerHTML = Object.entries(f.params ?? {}).map(([k, [, least, most, step, label, names]]) => names ? choice(k, label, names.map((n, i) => [least + i * step, n]), s.p[k]) : slider(k, least, most, step, label, s.p[k])).join("") + (f.meant?.(s.p) ? "" : choice("lay", say("Colours"), [["own", say(WAYS.own)], ["spectrum", say("Spectrum")], ["two", say("Two colours")]], s.way === "own" ? "own" : s.two ? "two" : "spectrum") + (s.two ? wells() : "") + (s.way === "own" ? "" : choice("way", say("Laid"), Object.entries(WAYS).slice(1).map(([k, n]) => [k, say(n)]), s.way)) + (s.way === "across" ? slider("angle", 0, 359, 1, say("Direction, in degrees"), s.angle) : ""));
     strip();
   };
   const remember = () => { history.replaceState(null, "", address(f, s)); heart(); };
@@ -62,7 +62,7 @@ function workshop(f, s) {
     back.width = Math.max(16, Math.round(box.width * k)); back.height = Math.max(16, Math.round(box.height * k)); back.style.transform = ""; back.seen = { ...s.view };
     const slow = !draft && (f.kind === "plane" || f.kind === "simulation"), began = performance.now(); let shown = false; const show = () => { if (shown) return; shown = true; back.hidden = false; front.hidden = true; if (!turned) slide(); };
     const mine = job = paint(f, s, back, { fine: draft ? 1 : f.kind === "simulation" ? 1 : 2, fast: draft, live: true, progress(t) { gauge.style.width = t < 1 && performance.now() - began > 300 ? 100 * t + "%" : "0"; if (slow && performance.now() - began > 180) show(); } });
-    return mine.ended.then(done => { if (done && !closed) { show(); $("failed").hidden = true; } return done; }, error => { if (closed || job !== mine) return false; console.error(error); $("failed").textContent = error.message.split("\n")[0]; $("failed").hidden = false; return false; });
+    return mine.ended.then(done => { if (done && !closed) { show(); $("failed").hidden = true; } return done; }, error => { if (closed || job !== mine) return false; console.error(error); $("failed").textContent = say(error.message.split("\n")[0]); $("failed").hidden = false; return false; });
   };
   let busy = false, again = false; const draft = async () => { if (busy) { again = true; return; } busy = true; do { again = false; await draw({ draft: true }); } while (again && !closed); busy = false; };
   let wait = 0; const final = (ms = 0) => { clearTimeout(wait); wait = setTimeout(async () => { again = false; await draw(); }, ms); };
@@ -109,9 +109,9 @@ function workshop(f, s) {
   stage.addEventListener("dblclick", () => { s.view = settingsOf(f).view; remember(); final(); });
   $("leave").onclick = () => alone(false);
   const size = new ResizeObserver(() => final(60)); size.observe(stage);
-  $("keep").onclick = async () => { const list = store.get("kept", []), at = address(f, s), i = list.findIndex(k => k.at === at); if (i >= 0) { list.splice(i, 1); store.set("kept", list); tell("No longer kept."); heart(); return; }
+  $("keep").onclick = async () => { const list = store.get("kept", []), at = address(f, s), i = list.findIndex(k => k.at === at); if (i >= 0) { list.splice(i, 1); store.set("kept", list); tell(say("No longer kept.")); heart(); return; }
     const small = Object.assign(document.createElement("canvas"), { width: 240, height: 240 }), front = layers.find(c => !c.hidden), side = Math.min(front.width, front.height); small.getContext("2d").drawImage(front, (front.width - side) / 2, (front.height - side) / 2, side, side, 0, 0, 240, 240);
-    list.unshift({ at, id: f.id, small: small.toDataURL("image/webp", .8) }); tell(store.set("kept", list) ? "Kept." : "No room left to keep it: remove some first."); heart(); };
+    list.unshift({ at, id: f.id, small: small.toDataURL("image/webp", .8) }); tell(store.set("kept", list) ? say("Kept.") : say("No room left to keep it: remove some first.")); heart(); };
   controls(); heart(); workshop.now = () => ({ f, s, job });
   return () => { closed = true; halt(); clearTimeout(wait); job?.stop(); size.disconnect(); view.classList.remove("stage"); alone(false); };
 }
@@ -120,30 +120,30 @@ function alone(on) { document.body.classList.toggle("alone", on); }
 // ---------------------------------------------------------------- saving
 function save(f, s) {
   const box = $("saving"); let job = null, gone = false;
-  box.innerHTML = `<h2>Save the picture</h2>${SIZES.map(([name, size], i) => { const [w, h] = size(); return `<button data-size="${i}"><span>${name}</span><small>${w} × ${h}</small></button>`; }).join("")}<button data-close><span>Cancel</span></button>`;
+  box.innerHTML = `<h2>${say("Save the picture")}</h2>${SIZES.map(([name, size], i) => { const [w, h] = size(); return `<button data-size="${i}"><span>${say(name)}</span><small>${w} × ${h}</small></button>`; }).join("")}<button data-close><span>${say("Cancel")}</span></button>`;
   box.onclick = async e => { const b = e.target.closest("button"); if (!b) return; if ("close" in b.dataset) { gone = true; job?.stop(); box.close(); return; }
-    const [w, h] = SIZES[b.dataset.size][1](); box.innerHTML = `<h2>${esc(f.name)}</h2><p>${w} × ${h}</p><progress max="1" value="0"></progress><button data-close><span>Cancel</span></button>`;
+    const [w, h] = SIZES[b.dataset.size][1](); box.innerHTML = `<h2>${esc(f.name)}</h2><p>${w} × ${h}</p><progress max="1" value="0"></progress><button data-close><span>${say("Cancel")}</span></button>`;
     try { const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }); job = paint(f, s, canvas, { fine: 3, slice: 30, progress: t => { const p = box.querySelector("progress"); if (p) p.value = t; } }); if (!await job.ended || gone) return;
-      const file = await new Promise(ok => canvas.toBlob(ok, "image/png")); if (!file) throw Error("This size is too large for this device."); const name = `${f.id}-${w}x${h}-${Date.now().toString(36)}.png`; canvas.width = 0;
-      if (window.Device) { const bytes = new Uint8Array(await file.arrayBuffer()), part = 3 * 2 ** 17; if (!Device.open(name)) throw Error("The picture could not be written."); for (let i = 0; i < bytes.length; i += part) { let t = ""; const some = bytes.subarray(i, i + part); for (let j = 0; j < some.length; j += 8192) t += String.fromCharCode(...some.subarray(j, j + 8192)); if (!Device.write(btoa(t))) throw Error("The picture could not be written."); } if (!Device.close()) throw Error("The picture could not be written."); tell("Saved in Pictures, Art in Pocket."); }
-      else { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); tell("Saved in your downloads."); }
+      const file = await new Promise(ok => canvas.toBlob(ok, "image/png")); if (!file) throw Error(say("This size is too large for this device.")); const name = `${f.id}-${w}x${h}-${Date.now().toString(36)}.png`; canvas.width = 0;
+      if (window.Device) { const bytes = new Uint8Array(await file.arrayBuffer()), part = 3 * 2 ** 17; if (!Device.open(name)) throw Error(say("The picture could not be written.")); for (let i = 0; i < bytes.length; i += part) { let t = ""; const some = bytes.subarray(i, i + part); for (let j = 0; j < some.length; j += 8192) t += String.fromCharCode(...some.subarray(j, j + 8192)); if (!Device.write(btoa(t))) throw Error(say("The picture could not be written.")); } if (!Device.close()) throw Error(say("The picture could not be written.")); tell(say("Saved in Pictures, Art in Pocket.")); }
+      else { const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); tell(say("Saved in your downloads.")); }
       box.close();
-    } catch (error) { console.error(error); box.innerHTML = `<h2>Not saved</h2><p>${esc(error.message)}</p><button data-close><span>Close</span></button>`; } };
+    } catch (error) { console.error(error); box.innerHTML = `<h2>${say("Not saved")}</h2><p>${esc(say(error.message))}</p><button data-close><span>${say("Close")}</span></button>`; } };
   box.oncancel = () => { gone = true; job?.stop(); }; box.showModal();
 }
 
 // ---------------------------------------------------------------- kept, about
 function kept() {
   const list = store.get("kept", []).filter(k => BY_ID.has(k.id));
-  view.innerHTML = `<div class="page">${list.length ? `<h2>Pictures kept<small>${list.length}</small></h2><div class="wall">${list.map((k, i) => `<div class="card"><a class="card" href="${esc(k.at)}"><img src="${esc(k.small)}" alt=""><span>${esc(BY_ID.get(k.id).name)}</span></a><button class="drop" data-drop="${i}" aria-label="Remove ${esc(BY_ID.get(k.id).name)}">${icon("M6 6l12 12M18 6L6 18")}</button></div>`).join("")}</div>` : `<p class="note">Nothing kept yet. On a figure, touch the heart: its settings are kept here.</p>`}</div>`;
+  view.innerHTML = `<div class="page">${list.length ? `<h2>${say("Pictures kept")}<small>${list.length}</small></h2><div class="wall">${list.map((k, i) => `<div class="card"><a class="card" href="${esc(k.at)}"><img src="${esc(k.small)}" alt=""><span>${esc(BY_ID.get(k.id).name)}</span></a><button class="drop" data-drop="${i}" aria-label="${say("Remove {figure}", { figure: esc(BY_ID.get(k.id).name) })}">${icon("M6 6l12 12M18 6L6 18")}</button></div>`).join("")}</div>` : `<p class="note">${say("Nothing kept yet. On a figure, touch the heart: its settings are kept here.")}</p>`}</div>`;
   view.onclick = e => { const b = e.target.closest("[data-drop]"); if (!b) return; const gone = list[b.dataset.drop], y = view.scrollTop; store.set("kept", store.get("kept", []).filter(k => k.at !== gone.at)); kept(); view.scrollTop = y; };
 }
 function about() {
   const now = store.get("theme", "device"), link = (at, text) => `<a href="${at}" target="_blank" rel="noopener">${text}</a>`;
-  view.innerHTML = `<div class="page narrow"><h2>Appearance</h2><div class="swap" role="group" aria-label="Theme">${[["device", "Device"], ["light", "Light"], ["dark", "Dark"]].map(([k, n]) => `<button data-theme-is="${k}" aria-pressed="${k === now}">${n}</button>`).join("")}</div>
-    <h2>The pictures</h2><p>Every picture is computed on this device from its equation. None comes from a generative model, none from the network. They are yours: print them, publish them, sell them.</p>
-    <h2>Built with</h2><ul class="rows">${THANKS.map(t => `<li><b>${esc(t.name)}</b><small>${esc(t.what)}</small><small>${esc(t.licence)}</small>${link(t.at, t.at.replace("https://", ""))}</li>`).join("")}</ul>
-    <h2>Art in Pocket</h2><p>Version ${VERSION}. Apache 2.0 licence.</p><p>${link(PROJECT, PROJECT.replace("https://", ""))}</p></div>`;
+  view.innerHTML = `<div class="page narrow"><h2>${say("Appearance")}</h2><div class="swap" role="group" aria-label="${say("Theme")}">${[["device", say("Device")], ["light", say("Light")], ["dark", say("Dark")]].map(([k, n]) => `<button data-theme-is="${k}" aria-pressed="${k === now}">${n}</button>`).join("")}</div>
+    <h2>${say("The pictures")}</h2><p>${say("Every picture is computed on this device from its equation. None comes from a generative model, none from the network. They are yours: print them, publish them, sell them.")}</p>
+    <h2>${say("Built with")}</h2><ul class="rows">${THANKS.map(t => `<li><b>${esc(t.name)}</b><small>${esc(say(t.what))}</small><small>${esc(t.licence)}</small>${link(t.at, t.at.replace("https://", ""))}</li>`).join("")}</ul>
+    <h2>Art in Pocket</h2><p>${say("Version {number}. Apache 2.0 licence.", { number: VERSION })}</p><p>${link(PROJECT, PROJECT.replace("https://", ""))}</p></div>`;
   view.onclick = e => { const b = e.target.closest("[data-theme-is]"); if (!b) return; store.set("theme", b.dataset.themeIs); applyTheme(); tellTheme(); about(); };
 }
 const THANKS = [
@@ -162,13 +162,13 @@ tellTheme = () => { document.title = `Art in Pocket|${document.documentElement.d
 function route() {
   leave(); leave = () => {}; view.onclick = null; view.scrollTop = 0; $("saving").open && $("saving").close(); const [path, query = ""] = location.hash.slice(2).split("?"), [screen, id] = path.split("/"); let name = "Art in Pocket", tab = "gallery";
   if (screen === "surprise") { const f = FIGURES[Math.floor(Math.random() * FIGURES.length)]; location.replace(address(f, chance(f))); return; }
-  const f = screen === "f" && BY_ID.get(id); for (const i of ["back", "keep", "wide"]) $(i).hidden = !f;
-  if (f) { name = f.name; tab = ""; leave = workshop(f, fromAddress(f, query)); } else if (screen === "kept") { name = "Kept"; tab = "kept"; kept(); } else if (screen === "about") { name = "About"; tab = "about"; about(); } else { gallery(); if (route.at) view.scrollTop = route.at; }
-  $("title").textContent = name; document.querySelectorAll("#tabs a").forEach(a => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  const f = screen === "f" && BY_ID.get(id); for (const i of ["back", "keep", "wide"]) $(i).hidden = !f; document.body.dataset.at = f ? "figure" : screen || "gallery";
+  if (f) { name = f.name; tab = ""; leave = workshop(f, fromAddress(f, query)); } else if (screen === "kept") { name = say("Kept"); tab = "kept"; kept(); } else if (screen === "about") { name = say("About"); tab = "about"; about(); } else { if (screen === "family") wanted.family = FAMILIES.find(n => n === decodeURIComponent(id ?? "")) ?? ""; else if (SIDE.on) wanted.family = ""; if (SIDE.on) name = say(wanted.family || "All the figures"); gallery(); if (route.at && screen !== "family") view.scrollTop = route.at; }
+  $("title").textContent = name; document.querySelectorAll("[data-tab]").forEach(a => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); SIDE.place(f ? `#/f/${f.id}` : tab === "gallery" ? wanted.family ? SIDE.family(wanted.family) : "#/" : "");
 }
 view.addEventListener("click", e => { if (e.target.closest(".card") && /^(#\/?)?$/.test(location.hash)) route.at = view.scrollTop; }, true);
 $("back").onclick = () => { if (history.length > 1) history.back(); else location.hash = "#/"; }; $("wide").onclick = () => alone(true);
 addEventListener("keydown", e => { if (e.key === "Escape") alone(false); }); addEventListener("hashchange", route); document.addEventListener("visibilitychange", () => { if (document.hidden) view.querySelector("[data-act=play][aria-pressed=true]")?.click(); });
-tellTheme(); route();
+SIDE.start(); tellTheme(); route();
 // the edition for Linux writes a picture itself, and says where
-addEventListener("pocket-saved", e => { e.preventDefault(); tell(e.detail.error ? `Not saved: ${e.detail.error}` : `Saved in ${e.detail.folder}.`); });
+addEventListener("pocket-saved", e => { e.preventDefault(); tell(e.detail.error ? say("Not saved: {reason}", { reason: e.detail.error }) : say("Saved in {folder}.", { folder: e.detail.folder })); });

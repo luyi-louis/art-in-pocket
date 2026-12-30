@@ -6,7 +6,9 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -35,11 +37,15 @@ private const val ORIGIN = "https://art.invalid/"
 open class MainActivity : Activity() {
     private lateinit var page: WebView
     private lateinit var frame: FrameLayout
+    private var foot = Color.WHITE // under the page: the colour of its tabs, --surface in app.css
 
     @SuppressLint("SetJavaScriptEnabled") // Only the packaged page runs; its one way out is Device, which writes a picture.
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        frame = FrameLayout(this)
+        frame = object : FrameLayout(this) {
+            private val ink = Paint()
+            override fun dispatchDraw(canvas: Canvas) { ink.color = foot; canvas.drawRect(0f, (height - paddingBottom).toFloat(), width.toFloat(), height.toFloat(), ink); super.dispatchDraw(canvas) }
+        }
         page = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true // pictures kept, theme
@@ -90,11 +96,11 @@ open class MainActivity : Activity() {
     private fun goBack() { if (page.canGoBack()) page.goBack() else finish() }
 
     private fun paintBars(dark: Boolean) {
-        val paper = Color.parseColor(if (dark) "#121614" else "#f4f0e5")
-        frame.setBackgroundColor(paper); page.setBackgroundColor(paper)
+        val paper = Color.parseColor(if (dark) "#121614" else "#f4f0e5"); foot = Color.parseColor(if (dark) "#1a1f1d" else "#fcf7ec")
+        frame.setBackgroundColor(paper); page.setBackgroundColor(paper); frame.invalidate()
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        if (Build.VERSION.SDK_INT < 35) @Suppress("DEPRECATION") { window.statusBarColor = paper; window.navigationBarColor = paper }
+        if (Build.VERSION.SDK_INT < 35) @Suppress("DEPRECATION") { window.statusBarColor = paper; window.navigationBarColor = foot }
     }
 
     /** Writes one picture, piece by piece, into Pictures/Art in Pocket. Before Android 10, that folder asks for a permission: the picture stays in the application's own folder, which file managers show. */
