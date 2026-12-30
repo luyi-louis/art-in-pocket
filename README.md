@@ -12,7 +12,7 @@ Nothing is drawn by a generative model. Nothing is fetched from the network. The
 ## What it does
 
 - A gallery of a hundred and sixteen figures by family, with a search: surfaces, curves, tilings, fractals, chaos, light and waves, nature, matter and cosmos.
-- For each figure: its parameters, by slider or by number; its own colours or a spectrum laid over the figure, across, from the centre or around; a black or a light ground; one finger to move or turn, two to enlarge.
+- For each figure: its parameters, by slider or by number; its own colours, a spectrum, or two colours of your choice and the gradient between them, along its values, across, from the centre or around; a black ground; one finger to move or turn, two to enlarge.
 - **Surprise** draws the settings at random; the heart keeps them; the address of the page holds them all.
 - **Save**: screen, square, 4K, A4 or A3 at 300 dots per inch, always computed again at that size, never stretched.
 - The equation that is computed, who found it, a short note, and where to read more: free articles first.

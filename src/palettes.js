@@ -26,18 +26,20 @@ function rgb([L, a, b]) {
   const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
   return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s].map(v => Math.round(255 * toCoded(Math.min(1, Math.max(0, v)))));
 }
-/** 256 colours, three bytes each, from the ground to the brightest line; from light to dark on a light ground. */
-function ramp(name, light) {
-  const key = name + (light ? "|light" : ""); if (RAMPS.has(key)) return RAMPS.get(key);
-  const stops = (PALETTES[name] ?? PALETTES.ember).slice(1).map(lab), out = new Uint8Array(768);
-  if (light && name === "spectrum") stops.push(lab("#fffdf2")); // a pale sheet, not a yellow one
-  for (let i = 0; i < 256; i++) { const x = (light ? 255 - i : i) / 255 * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(x)); out.set(rgb(stops[k].map((v, c) => v + (stops[k + 1][c] - v) * (x - k))), 3 * i); }
-  RAMPS.set(key, out); return out;
+/** Two colours chosen by the reader, written "rrggbb-rrggbb". */
+const PAIR = /^([0-9a-f]{6})-([0-9a-f]{6})$/, pairOf = two => PAIR.exec(two)?.slice(1).map(v => lab("#" + v));
+const keep = (key, out) => { if (RAMPS.size > 60) RAMPS.clear(); RAMPS.set(key, out); return out; }; // a finger on a colour asks for many
+/** 256 colours, three bytes each, from the black ground to the brightest line. Of two colours: black, then the first at three tenths, where the figures begin, then the second. */
+function ramp(name) {
+  if (RAMPS.has(name)) return RAMPS.get(name); const pair = pairOf(name), out = new Uint8Array(768);
+  const stops = pair ? [lab("#000000"), ...[0, 1, 2, 3, 4, 5, 6, 7].map(k => pair[0].map((v, c) => v + (pair[1][c] - v) * k / 7))] : (PALETTES[name] ?? PALETTES.ember).slice(1).map(lab), at = pair ? t => t < .3 ? t / .3 : 1 + (t - .3) / .7 * 7 : t => t * (stops.length - 1);
+  for (let i = 0; i < 256; i++) { const x = at(i / 255), k = Math.min(stops.length - 2, Math.floor(x)); out.set(rgb(stops[k].map((v, c) => v + (stops[k + 1][c] - v) * (x - k))), 3 * i); }
+  return keep(name, out);
 }
-/** The spectrum spread over a picture, violet to orange: all of it light, since the figure gives the shade; darker on a light ground. */
-function spread(light) {
-  const key = light ? "|spread light" : "|spread"; if (RAMPS.has(key)) return RAMPS.get(key); const out = new Uint8Array(768);
-  for (let i = 0; i < 256; i++) { const t = i / 255, a = (300 - 245 * t) * Math.PI / 180, c = light ? .14 : .165; out.set(rgb([light ? .48 + .14 * t : .62 + .2 * t, c * Math.cos(a), c * Math.sin(a)]), 3 * i); }
-  RAMPS.set(key, out); return out;
+/** What is spread over a picture: two colours of one's own, or the spectrum, violet to orange, all of it light, since the figure gives the shade. */
+function spread(two = "") {
+  const key = "|spread " + two; if (RAMPS.has(key)) return RAMPS.get(key); const out = new Uint8Array(768), pair = pairOf(two);
+  for (let i = 0; i < 256; i++) { const t = i / 255, a = (300 - 245 * t) * Math.PI / 180, c = .165; out.set(rgb(pair ? pair[0].map((v, k) => v + (pair[1][k] - v) * t) : [.62 + .2 * t, c * Math.cos(a), c * Math.sin(a)]), 3 * i); }
+  return keep(key, out);
 }
 const css = (r, t, alpha = 1) => { const i = 3 * Math.round(255 * Math.min(1, Math.max(0, t))); return `rgb(${r[i]} ${r[i + 1]} ${r[i + 2]} / ${alpha})`; };

@@ -54,15 +54,15 @@ figure({
   id: "limit-dust", name: "Limit set, the dust", family: "Fractals", kind: "plane", palette: "spectrum",
   text: "A half turn about the centre, a third of a turn about another point: one point, moved by both in every order, falls on this dust. Each cluster is two smaller ones, turned.",
   tex: "z\\mapsto-z,\\qquad\\frac{w-1}{w-q}=\\mathrm e^{2\\mathrm i\\pi/n}\\,\\frac{z-1}{z-q}", source: "Henri Poincaré, 1883",
-  params: { n: [3, 3, 5, 1, "The other turn", ["A third", "A quarter", "A fifth"]], y: [.35, .1, .8, .005, "Second centre, height of q"], open: [.01, -.12, .2, .005, "Opening: 0 at the edge"], blend: [.38, .1, .9, .02, "Colours, from fine grain to large parts"], points: [4, 1, 12, 1, "Points, in millions"], grain: [1, 1, 3, .5, "Size of a point"] },
-  play: "y",
+  params: { n: [3, 3, 5, 1, "The other turn", ["A third", "A quarter", "A fifth"]], y: [.35, .1, .8, .005, "Second centre, height of q"], open: [.01, -.12, .2, .005, "Opening: 0 at the edge"], blend: [.38, .1, .9, .02, "Colours, from fine grain to large parts"], points: [4, .1, 12, .01, "Points, in millions"], grain: [1, 1, 3, .5, "Size of a point"] },
+  play: "y", log: ["points"],
   lucky: r => ({ n: 3 + Math.floor(3 * r()), y: .15 + .6 * r(), open: -.03 + .08 * r(), blend: .2 + .5 * r(), points: 4, grain: 1 }),
   *draw(c) {
     const { n, y, open, blend, points, grain } = c.p, k = (y - .1) / .05, i0 = Math.min(13, Math.floor(k)), Q = [EDGE[n][i0] + (k - i0) * (EDGE[n][i0 + 1] - EDGE[n][i0]) + open, y], turns = [...Array(n - 1)].map((_, j) => [Math.cos(TAU * (j + 1) / n), Math.sin(TAU * (j + 1) / n)]);
     let x = .3, h = .2, t = .5; const next = () => { // turn about 1 and q, then, one time in two on the way out, half a turn about 0
       const j = Math.floor(c.random() * (n - 1)), [L, l] = turns[j], a = x - 1, b = x - Q[0], d = h - Q[1], m = b * b + d * d || 1e-300, u = (a * b + h * d) / m, v = (h * b - a * d) / m, U = L * u - l * v, V = L * v + l * u, p = 1 - U * Q[0] + V * Q[1], P = -U * Q[1] - V * Q[0], q = 1 - U, s = q * q + V * V || 1e-300; x = -(p * q - P * V) / s; h = -(P * q + p * V) / s; t = 1 - ((1 - blend) * t + blend * j / (n - 2)); };
     for (let i = 0; i < 60; i++) next(); const far = []; for (let i = 0; i < 6000; i++) { next(); far.push(Math.hypot(x, h)); } far.sort((a, b) => a - b); const r = Math.min(1.08 * far[5999], 1.12 * far[Math.floor(.975 * 6000)]); c.fit(-r, r, -r, r);
-    const plate = c.cloud(), total = c.fast ? 2.5e5 : points * 1e6, step = 1 / c.k, wide = Math.max(1, Math.round(grain * Math.sqrt(Math.max(1, c.mega)) * (c.fast ? 1.4 : 1)));
+    const plate = c.cloud(), total = Math.min(c.fast ? 2.5e5 : Infinity, Math.round(points * 1e6)), step = 1 / c.k, wide = Math.max(1, Math.round(grain * Math.sqrt(Math.max(1, c.mega)) * (c.fast ? 1.4 : 1)));
     for (let i = 0; i < total; i++) { next(); const back = c.random() < .5, X = back ? -x : x, Y = back ? -h : h, T = back ? 1 - t : t; for (let a = 0; a < wide; a++) for (let b = 0; b < wide; b++) plate.add(X + a * step, Y - b * step, T); if (!(i & 8191) && c.late()) { c.progress(i / total); if (!(i & 1048575)) plate.show({ even: true, ground: .34 }); yield; } }
     plate.show({ even: true, ground: .34 });
   },

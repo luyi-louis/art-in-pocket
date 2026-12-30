@@ -7,14 +7,14 @@ const FIGURES = [], BY_ID = new Map();
 function figure(f) { if (BY_ID.has(f.id)) throw Error("two figures named " + f.id); FIGURES.push(f); BY_ID.set(f.id, f); }
 
 /** The settings of a figure as it is first shown, or completed from partial ones. A parameter is [value, least, greatest, step, label], and the names of its values when it is a choice. A whole step holds; between two others, any number typed is kept. */
-const WAYS = { own: "Its own", spectrum: "Spectrum", across: "Across", centre: "From the centre", around: "Around" }; // the colours: those of the figure, the spectrum along its values, or the spectrum spread over the picture
+const WAYS = { own: "Its own", spectrum: "Along its values", across: "Across", centre: "From the centre", around: "Around" }; // the colours: those of the figure; or a gradient, the spectrum or two colours of one's own (`two`), laid along its values or spread over the picture
 function settingsOf(f, given = {}) {
   const p = {}; for (const [k, [value, least, most, step]] of Object.entries(f.params ?? {})) {
     let v = Number(given.p?.[k] ?? value); if (!Number.isFinite(v)) v = value;
     v = Math.min(most, Math.max(least, v)); p[k] = Number((step % 1 ? v : Math.round((v - least) / step) * step + least).toFixed(6));
   }
-  const n = (v, or) => Number.isFinite(Number(v ?? NaN)) ? Number(v) : or, turned = f.kind === "march" || f.kind === "space";
-  return { p, palette: given.palette in PALETTES ? given.palette : f.palette ?? "ember", light: Boolean(given.light ?? f.light ?? false), way: given.way in WAYS ? given.way : f.way ?? "own", angle: ((Math.round(n(given.angle, f.angle ?? 60)) % 360) + 360) % 360, seed: Math.abs(Math.trunc(n(given.seed, f.seed ?? 1))) % 1e6,
+  const n = (v, or) => Number.isFinite(Number(v ?? NaN)) ? Number(v) : or, turned = f.kind === "march" || f.kind === "space", way = given.way in WAYS ? given.way : f.way ?? "own";
+  return { p, palette: given.palette in PALETTES ? given.palette : f.palette ?? "ember", way, two: way !== "own" && PAIR.test(given.two) ? given.two : "", angle: ((Math.round(n(given.angle, f.angle ?? 60)) % 360) + 360) % 360, seed: Math.abs(Math.trunc(n(given.seed, f.seed ?? 1))) % 1e6,
     view: { x: n(given.view?.x, turned ? f.turn?.[0] ?? .6 : 0), y: n(given.view?.y, turned ? f.turn?.[1] ?? .35 : 0), zoom: Math.min(f.deepest ?? (turned ? 12 : f.kind === "shader" ? 3e4 : 60), Math.max(.25, n(given.view?.zoom, 1))) } };
 }
 /** Other settings at random: every parameter within its range, or as the figure's own `lucky` says. */
@@ -24,6 +24,7 @@ function chance(f, random = Math.random) {
   if (f.lucky) Object.assign(s.p, f.lucky(random));
   for (const [k, [, least, , step]] of Object.entries(f.params ?? {})) s.p[k] = Math.round((s.p[k] - least) / step) * step + least;
   s.way = random() < .5 ? "own" : Object.keys(WAYS)[1 + Math.floor(4 * random())]; s.angle = 15 * Math.floor(24 * random());
+  const any = (l, c) => { const a = TAU * random(); return rgb([l, c * Math.cos(a), c * Math.sin(a)]).map(v => v.toString(16).padStart(2, "0")).join(""); }; s.two = random() < .4 ? any(.42, .15) + "-" + any(.85, .11) : ""; // a dark one, then a light one
   return settingsOf(f, { ...s, seed: Math.floor(random() * 1e6), palette: names[Math.floor(random() * names.length)] });
 }
 /** Numbers in [0, 1) that depend on the seed alone: xorshift-multiply on a counter. */
@@ -42,7 +43,7 @@ function graphics() {
 }
 const COMMON = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform vec2 size, offset, centre; uniform float pixel, samples, seed, light, zoom; uniform sampler2D ramp;
+uniform vec2 size, offset, centre; uniform float pixel, samples, seed, zoom; uniform sampler2D ramp;
 const float PI = 3.141592653589793, TAU = 6.283185307179586;
 vec3 ink(float t) { return texture(ramp, vec2((clamp(t, 0., 1.) * 255. + .5) / 256., .5)).rgb; }          // the palette, linear light
 vec3 hue(float turns) {                                                                                    // a colour circle of even lightness, for a phase: 0 orange, 1/4 green, 1/2 blue, 3/4 pink
@@ -66,7 +67,7 @@ void main() { vec3 sum = vec3(0); int n = int(samples);
 const MARCH_END = `
 uniform float reach; out vec4 result;
 vec3 slope(vec3 p, float e) { vec2 k = vec2(1, -1); return normalize(k.xyy * de(p + k.xyy * e) + k.yyx * de(p + k.yyx * e) + k.yxy * de(p + k.yxy * e) + k.xxx * de(p + k.xxx * e)); }
-vec3 ground(vec2 at) { return light > .5 ? mix(ink(.015), ink(.1), smoothstep(.1, 1.1, length(at - vec2(0, .15)))) : vec3(0); }
+vec3 ground(vec2 at) { return vec3(0); }
 vec3 seen(vec2 at) {
   float cy = cos(centre.x), sy = sin(centre.x), cp = cos(centre.y), sp = sin(centre.y), far = 3.2 * reach / zoom;
   vec3 w = vec3(sy * cp, sp, cy * cp), eye = w * far, u = vec3(cy, 0, -sy), v = cross(w, u), ray = normalize(-w * 2.7 + at.x * u + at.y * v);
@@ -80,7 +81,7 @@ vec3 seen(vec2 at) {
   float open = 0., part = 1.; for (int k = 1; k <= 5; k++) { float r = float(k) * float(k) * .011 * reach; open += part * max(0., r - de(p + n * r)) / r; part *= .72; } open = clamp(1. - .42 * open, 0., 1.);
   vec3 c = ink(tint(p, n)), half_ = normalize(lamp - ray); float lit = max(0., dot(n, lamp)) * clamp(shade, 0., 1.);
   float gloss = pow(max(0., dot(n, half_)), 48.) * lit, rim = pow(1. - max(0., -dot(n, ray)), 4.);
-  return c * (1.75 * lit + open * (.34 + .26 * dot(n, v))) + vec3(.35) * gloss + ink(light > .5 ? .3 : .9) * .18 * rim * open;
+  return c * (1.75 * lit + open * (.34 + .26 * dot(n, v))) + vec3(.35) * gloss + ink(.9) * .18 * rim * open;
 }
 void main() { vec3 sum = vec3(0); int n = int(samples);
   for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) sum += clamp(seen((offset + gl_FragCoord.xy + (vec2(i, j) + .5) / float(n) - .5 - size / 2.) * pixel), 0., 1.);
@@ -102,9 +103,9 @@ function use(prog, job, more = {}) {
   const gl = card.gl, { at } = prog, { s } = job; gl.useProgram(prog.made);
   const set = (k, v) => { if (at[k]) typeof v === "number" ? gl.uniform1f(at[k], v) : gl[`uniform${v.length}f`](at[k], ...v); };
   for (const [k, v] of Object.entries(s.p)) set(k, v);
-  for (const [k, v] of Object.entries({ seed: s.seed, light: s.light ? 1 : 0, zoom: s.view.zoom, ...more })) set(k, v);
+  for (const [k, v] of Object.entries({ seed: s.seed, zoom: s.view.zoom, ...more })) set(k, v);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, card.ramp);
-  const colours = ramp(s.palette, s.light), four = new Uint8Array(1024); for (let i = 0; i < 256; i++) four.set([colours[3 * i], colours[3 * i + 1], colours[3 * i + 2], 255], 4 * i);
+  const colours = ramp(s.palette), four = new Uint8Array(1024); for (let i = 0; i < 256; i++) four.set([colours[3 * i], colours[3 * i + 1], colours[3 * i + 2], 255], 4 * i);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, four);
   for (const [k, v] of [["MIN", gl.LINEAR], ["MAG", gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${k}_FILTER`], v);
   for (const k of ["S", "T"]) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_WRAP_${k}`], gl.CLAMP_TO_EDGE);
@@ -176,8 +177,8 @@ function* paintSimulation(job) {
 
 // ---------------------------------------------------------------- plane drawings: a generator of the figure's own, on a 2D canvas, in the units of the mathematics
 function* paintPlane(job) {
-  const { f, s, w, h, g } = job, colours = ramp(s.palette, s.light); let box = f.view ?? { x: 0, y: 0, width: 2, height: 2 };
-  const c = { g, w, h, p: s.p, seed: s.seed, light: s.light, random: randomFrom(s.seed), mega: w * h / 1e6, fast: job.fast,
+  const { f, s, w, h, g } = job, colours = ramp(s.palette); let box = f.view ?? { x: 0, y: 0, width: 2, height: 2 };
+  const c = { g, w, h, p: s.p, seed: s.seed, random: randomFrom(s.seed), mega: w * h / 1e6, fast: job.fast,
     /** The rectangle of the plane that must be seen whole. */
     fit(x0, x1, y0, y1) { box = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, width: x1 - x0, height: y1 - y0 }; place(); },
     ink: (t, alpha) => css(colours, t, alpha), wheel: (t, alpha) => css(colours, .15 + .85 * Math.abs(2 * (t - Math.floor(t)) - 1), alpha), late: job.late, progress(t) { job.done = t; },
@@ -217,12 +218,12 @@ function atelier() {
 }
 /** What a figure of kind "space" receives: each call adds a part to the scene; `t` in [0, 1] chooses the colour in the palette. */
 function builder(job) {
-  const { s } = job, colours = ramp(s.palette, s.light), group = new THREE.Group(), tone = t => { const i = 3 * Math.round(255 * Math.min(1, Math.max(0, t))); return [colours[i], colours[i + 1], colours[i + 2]].map(v => toLinear(v / 255)); };
+  const { s } = job, colours = ramp(s.palette), group = new THREE.Group(), tone = t => { const i = 3 * Math.round(255 * Math.min(1, Math.max(0, t))); return [colours[i], colours[i + 1], colours[i + 2]].map(v => toLinear(v / 255)); };
   // the shadow is looked up a little off the surface, on the side that is seen: else an open surface shades its own back
   const seenSide = shader => { shader.vertexShader = shader.vertexShader.replace("#include <shadowmap_vertex>", "if (dot(transformedNormal, mvPosition.xyz) > 0.) transformedNormal = -transformedNormal;\n#include <shadowmap_vertex>"); };
   const finish = (geometry, o = {}) => { const m = new THREE.Mesh(geometry, o.glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: o.rough ?? .38, metalness: o.metal ?? 0, clearcoat: o.varnish ?? .35, clearcoatRoughness: .3, transparent: (o.clear ?? 0) > 0, opacity: 1 - (o.clear ?? 0), depthWrite: !(o.clear > 0) })); if (!o.glow) m.material.onBeforeCompile = seenSide; m.castShadow = !(o.clear > 0); m.receiveShadow = true; group.add(m); return m; };
   const made = (positions, normals, tints, index) => { const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(positions, 3)); geo.setAttribute("color", new THREE.BufferAttribute(tints, 3)); geo.setIndex(index); if (normals) geo.setAttribute("normal", new THREE.BufferAttribute(normals, 3)); else geo.computeVertexNormals(); return geo; };
-  return { p: s.p, seed: s.seed, light: s.light, random: randomFrom(s.seed), group, tone, late: job.late, progress(t) { job.done = .9 * t; }, fast: job.fast,
+  return { p: s.p, seed: s.seed, random: randomFrom(s.seed), group, tone, late: job.late, progress(t) { job.done = .9 * t; }, fast: job.fast,
     /** (u, v) → [x, y, z], over [least, greatest, steps] in u and in v. */
     surface(place, u, v, { tint = () => .7, ...look } = {}) {
       const [u0, u1, nu] = u, [v0, v1, nv] = v, n = (nu + 1) * (nv + 1), pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), col = new Float32Array(3 * n), eu = (u1 - u0) * 1e-4, ev = (v1 - v0) * 1e-4, index = []; let k = 0;
@@ -266,37 +267,44 @@ function filling(group, [x, y], r) {
   return Math.min(2.2, Math.max(1, .94 * r / (most || r)));
 }
 function* paintSpace(job) {
-  const { renderer, light } = atelier(), { f, s, w, h, g } = job, key = JSON.stringify([f.id, s.p, s.seed, s.palette, s.light, Boolean(job.fast && (f.coarse ??= /\.fast\b/.test(f.build)))]);
+  const { renderer, light } = atelier(), { f, s, w, h, g } = job, key = JSON.stringify([f.id, s.p, s.seed, s.palette, Boolean(job.fast && (f.coarse ??= /\.fast\b/.test(f.build)))]);
   if (studio.key !== key || !studio.scene) {
     if (studio.scene) studio.scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); o.dispose?.(); });
     const scene = new THREE.Scene(), b = builder(job), made = f.build(b); if (made?.next) yield* made;
-    scene.environment = light; scene.environmentIntensity = s.light ? 1.15 : .95; scene.add(b.group); const ball = new THREE.Box3().setFromObject(b.group).getBoundingSphere(new THREE.Sphere());
+    scene.environment = light; scene.environmentIntensity = .95; scene.add(b.group); const ball = new THREE.Box3().setFromObject(b.group).getBoundingSphere(new THREE.Sphere());
     b.group.position.copy(ball.center).negate(); const key_ = new THREE.DirectionalLight(0xffffff, 3), r = ball.radius || 1; key_.castShadow = true; key_.shadow.mapSize.set(2048, 2048); key_.shadow.radius = 4; key_.shadow.normalBias = .012 * r; key_.shadow.bias = -.0004;
     Object.assign(key_.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: r, far: 6 * r }); scene.add(key_, key_.target); Object.assign(studio, { scene, key, radius: r, lamp: key_, near: filling(b.group, f.turn ?? [.6, .35], r) });
   }
   const { scene, radius: r, lamp } = studio, eye = eyeAt(s.view.x, s.view.y), field = 24, far = r / Math.sin(field / 2 * Math.PI / 180) * 1.04;
   const camera = new THREE.PerspectiveCamera(field, 1, far * .2, far + 3 * r); if (w < h) camera.fov = 2 * Math.atan(Math.tan(field / 2 * Math.PI / 180) * h / w) * 180 / Math.PI; camera.aspect = w / h; camera.zoom = s.view.zoom * studio.near; camera.position.copy(eye).multiplyScalar(far); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   lamp.position.set(-.55, .8, .75).applyMatrix4(new THREE.Matrix4().extractRotation(camera.matrixWorld)).normalize().multiplyScalar(3 * r); // the lamp follows the eye: the relief is always readable
-  const colours = ramp(s.palette, s.light), back = g.createRadialGradient(w * .5, h * .42, 0, w * .5, h * .45, Math.hypot(w, h) * .62); back.addColorStop(0, css(colours, s.light ? .03 : 0)); back.addColorStop(1, css(colours, s.light ? .13 : 0));
   const piece = Math.min(2048, renderer.capabilities.maxTextureSize), fine = Math.max(1, Math.min(job.fine, 2)); renderer.setClearColor(0, 0);
   for (let y = 0; y < h; y += piece / fine) for (let x = 0; x < w; x += piece / fine) {
     const tw = Math.min(piece / fine, w - x), th = Math.min(piece / fine, h - y); renderer.setSize(tw * fine, th * fine, false); camera.setViewOffset(w * fine, h * fine, x * fine, y * fine, tw * fine, th * fine); scene.background = null; renderer.render(scene, camera);
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x, y, tw, th); g.clip(); g.fillStyle = back; g.fillRect(x, y, tw, th); g.imageSmoothingQuality = "high"; g.drawImage(renderer.domElement, x, y, tw, th); g.restore(); job.done = .9 + .1 * ((y + th) * w) / (w * h); yield;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(x, y, tw, th); g.clip(); g.fillStyle = "#000"; g.fillRect(x, y, tw, th); g.imageSmoothingQuality = "high"; g.drawImage(renderer.domElement, x, y, tw, th); g.restore(); job.done = .9 + .1 * ((y + th) * w) / (w * h); yield;
   }
 }
 
 // ---------------------------------------------------------------- the clockwork
-/** The spectrum laid over the picture: the figure is drawn in greys, then gives its light to the colours (its shade, on a light ground). */
+/** A gradient laid over the picture: the figure is drawn in greys, then gives its light to the colours. It goes from one end of the light to the other, two hundredths of it left out at each end, so that both colours are seen whatever room the figure leaves around it. */
 function veil(s, canvas) {
-  const g = canvas.getContext("2d", { alpha: false }), { width: w, height: h } = canvas, a = s.angle * Math.PI / 180, colours = spread(s.light), x = w / 2, y = h / 2;
-  const half = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2, over = s.way === "across" ? g.createLinearGradient(x - half * Math.cos(a), y + half * Math.sin(a), x + half * Math.cos(a), y - half * Math.sin(a)) : s.way === "centre" ? g.createRadialGradient(x, y, 0, x, y, Math.min(w, h) * .56) : g.createConicGradient(-a, x, y);
-  for (let i = 0; i <= 64; i++) over.addColorStop(i / 64, css(colours, s.way === "around" ? 1 - Math.abs(2 * i / 64 - 1) : i / 64)); // around: there and back, no seam
-  return under => { g.globalCompositeOperation = "copy"; g.drawImage(under, 0, 0); g.globalCompositeOperation = s.light ? "screen" : "multiply"; g.fillStyle = over; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; };
+  const g = canvas.getContext("2d", { alpha: false }), { width: w, height: h } = canvas, a = s.angle * Math.PI / 180, colours = spread(s.two), x = w / 2, y = h / 2, across = s.way === "across";
+  const half = across ? (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2 : Math.hypot(w, h) / 2, n = 96, small = Object.assign(document.createElement("canvas"), { width: n, height: n }), q = small.getContext("2d", { alpha: false, willReadFrequently: true }); q.imageSmoothingQuality = "medium";
+  const place = (i, j) => { const u = ((i + .5) / n - .5) * w, v = (.5 - (j + .5) / n) * h; return across ? (1 + (u * Math.cos(a) + v * Math.sin(a)) / half) / 2 : Math.hypot(u, v) / half; }; // 0 to 1 along the gradient
+  const ends = under => {
+    q.drawImage(under, 0, 0, n, n); const d = q.getImageData(0, 0, n, n).data, light = new Float64Array(200); let all = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = d[4 * (j * n + i)]; if (v > 6) { light[Math.min(199, Math.floor(200 * place(i, j)))] += v; all += v; } }
+    if (!all) return [0, 1]; let from = 0, to = 199, sum = 0; while ((sum += light[from]) < .02 * all) from++; sum = 0; while ((sum += light[to]) < .02 * all) to--; const middle = (from + to + 1) / 400, wide = Math.max(.05, (to + 1 - from) / 400); return [Math.max(0, middle - wide), middle + wide];
+  };
+  const laid = under => {
+    const [from, to] = s.way === "around" ? [0, 1] : ends(under), at = t => (2 * t - 1) * half, over = across ? g.createLinearGradient(x + at(from) * Math.cos(a), y - at(from) * Math.sin(a), x + at(to) * Math.cos(a), y - at(to) * Math.sin(a)) : s.way === "centre" ? g.createRadialGradient(x, y, from * half, x, y, to * half) : g.createConicGradient(-a, x, y);
+    for (let i = 0; i <= 64; i++) over.addColorStop(i / 64, css(colours, s.way === "around" ? 1 - Math.abs(2 * i / 64 - 1) : i / 64)); return over; // around: there and back, no seam
+  };
+  return under => { const over = laid(under); g.globalCompositeOperation = "copy"; g.drawImage(under, 0, 0); g.globalCompositeOperation = "multiply"; g.fillStyle = over; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; };
 }
 const PAINTERS = { shader: paintShader, march: paintMarch, simulation: paintSimulation, plane: paintPlane, space: paintSpace };
 /** Draw figure `f` with settings `s` on `canvas`, a slice of `slice` ms a frame. Resolves true when the picture is finished, false if stopped by `stop()`. */
 function paint(f, s, canvas, { fine = 1, fast = false, live = false, brisk = false, slice = 14, progress } = {}) {
-  const way = f.meant?.(s.p) ? "own" : s.way, glaze = way === "own" || way === "spectrum" ? null : veil(s, canvas), under = glaze ? Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }) : canvas; if (way !== "own") s = { ...s, palette: glaze ? "ink" : "spectrum" };
+  const way = f.meant?.(s.p) ? "own" : s.way, glaze = way === "own" || way === "spectrum" ? null : veil(s, canvas), under = glaze ? Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height }) : canvas; if (way !== "own") s = { ...s, palette: glaze ? "ink" : s.two || "spectrum" };
   let deadline = 0, stopped = false, frame = 0, finish, fail; const g = under.getContext("2d", { alpha: false, willReadFrequently: false });
   const job = { f, s, g, w: canvas.width, h: canvas.height, fine, fast, live, brisk, done: 0, late: () => performance.now() > deadline }, work = PAINTERS[f.kind](job), ended = new Promise((ok, no) => { finish = ok; fail = no; });
   const turn = () => { frame = 0; if (stopped) return; deadline = performance.now() + slice; try { let r; do r = work.next(); while (!r.done && performance.now() < deadline); if (r.done || live) glaze?.(under); progress?.(r.done ? 1 : job.done); r.done ? finish(true) : frame = requestAnimationFrame(turn); } catch (error) { fail(error); } };

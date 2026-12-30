@@ -89,6 +89,7 @@ figure({
   text: "Light going round in a ring that holds a non-linear medium. Each turn adds a point: the field at that instant.",
   tex: "z_{n+1}=1+u\\,z_n\\exp\\!\\left[\\mathrm i\\left(0{.}4-\\frac{6}{1+|z_n|^2}\\right)\\right]", source: "Kensuke Ikeda, 1979",
   params: { u: [.902, .7, .92, .002, "Feedback u"], glow: [1, .4, 1.6, .05, "Contrast"], paths: [0, 0, 1, 1, "Show", ["The attractor", "All the ways to it"]] },
+  lucky: r => ({ u: [.76, .78, .8, .82, .84, .86, .876, .886, .894, .9, .902, .904][Math.floor(12 * r())] }), // between them are narrow windows where the light repeats itself: a few points, no picture
   *draw(c) {
     const { u, glow, paths } = c.p, plate = c.cloud(), total = (c.fast ? 1.2e6 : 7e6) * Math.max(.4, Math.min(4, c.mega)), life = paths ? 26 : 1e9; if (paths) c.fit(-1.6, 2.6, -2.6, 1.8); const disc = paths ? c.cloud() : plate; let x = .1, y = .1, k = 0;
     for (let i = 0; i < total; i++, k++) { if (!paths && y > 2) { x = .1 + .1 * c.random(); y = .1; k = 0; } if (k > life) { k = 0; x = 8 * c.random() - 3.5; y = 8 * c.random() - 4.4; } const t = .4 - 6 / (1 + x * x + y * y), C = Math.cos(t), S = Math.sin(t), a = 1 + u * (x * C - y * S), b = u * (x * S + y * C), l = Math.hypot(a - x, b - y); x = a; y = b; if (paths || k > 60) disc.add(x, y, paths ? .3 + .7 * k / life : .4 + .6 * Math.min(1, l / 2)); if (!(i & 16383) && c.late()) { c.progress(i / total); if (!(i & 1048575)) disc.show({ power: glow }); yield; } } disc.show({ power: glow });

@@ -16,8 +16,9 @@ A figure is one call to `figure({…})` in a file of `src/figures/`, one file a 
 | `links` | one to three `["Title, authors, year", "https://…", true]`: where to read more, the original article first. `true`: free to read by everybody; open access is preferred. Every address opened and read. For the figures of the older files, `more` and `links` are in `src/notes/`: `note("<id>", [...], [...])`. |
 | `seen` | only if a figure of another project gave the idea: "Idea seen in Math Art Gallery (MIT)." |
 | `params` | `name: [value, least, greatest, step, "Label"]`, at most six. A choice between ways of drawing: whole values and their names as a sixth item, `look: [0, 0, 2, 1, "Show", ["Light", "Field", "Phase"]]`; it is shown as buttons, not as a slider. `value` lies on a step counted from `least`; between two steps, a reader may type any value. Names taken by the engine: `size`, `offset`, `centre`, `pixel`, `samples`, `seed`, `light`, `zoom`, `ramp`, `reach`, `cells` in a simulation. |
-| `palette`, `light`, `seed` | at first showing; `ember`, black ground and 1 otherwise. The ground of every palette is pure black: what is empty must stay black (`ink(0.)`). |
-| `meant` | optional, `p => true or false`: the colours have a meaning (a phase, a sign), so the spectrum is not laid over them |
+| `palette`, `seed` | at first showing; `ember` and 1 otherwise. The ground of every palette is pure black: what is empty must stay black (`ink(0.)`). |
+| `meant` | optional, `p => true or false`: the colours have a meaning (a phase, a sign), so no gradient is laid over them |
+| `log` | optional, `["points"]`: the parameters whose slider goes by equal ratios, for ends far apart; the least above 0 |
 | `given` | optional, `shader` only, `p => ({ name: number })`: numbers worked out once in JavaScript for the shader, which declares them `uniform float name;` |
 | `lucky(random)` | optional: parameters drawn at random that are worth seeing, when the whole ranges are not |
 | `play` | optional, plane kinds: the name of the parameter that the Play button moves |
@@ -43,7 +44,7 @@ A figure is one call to `figure({…})` in a file of `src/figures/`, one file a 
 3. The picture does not depend on its size: lines in `c.hair`, counts of points in `c.mega`. A sheet of paper and the gallery show the same drawing.
 4. `Math.random` never; `c.random`, `b.random`, `hash` always.
 5. Every setting within the ranges gives a picture: no void, no error, no picture of a single colour. The first one is the best.
-6. Lightness carries the picture: it must read in the palette `ink`, on a black and on a light ground. The spectrum may be laid over it by the reader: the figure then gives its lightness only.
+6. Lightness carries the picture: it must read in the palette `ink`, on a black ground. A gradient, the spectrum or two colours, may be laid over it by the reader: the figure then gives its lightness only.
 7. A sketch in less than a twentieth of a second, a finished picture in a few seconds on a phone.
 8. Written from the mathematics. Code of another project only with its licence and its name in `THIRD-PARTY.md`.
 
@@ -52,7 +53,7 @@ A figure is one call to `figure({…})` in a file of `src/figures/`, one file a 
 ```sh
 node tools/draw.cjs <folder> --size 700x700 <id>              # as in the gallery
 node tools/draw.cjs <folder> --lucky 6 --brisk <id>           # six at random
-node tools/draw.cjs <folder> --set "palette=ink&light=1" <id> # on a light ground, without hues
+node tools/draw.cjs <folder> --set "colours=spectrum&two=6a1fb0-ffc08a" <id> # between two colours
 node tools/thumbs.cjs <id>; node tools/typeset.cjs            # its small picture, its equation
 node tests/check-figures.cjs <id>                             # what is checked by itself
 ```

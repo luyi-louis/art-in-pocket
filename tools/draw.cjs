@@ -1,5 +1,5 @@
 // Draws figures to PNG files, as the application does, to look at them or to make a poster.
-// Usage: node tools/draw.cjs <folder> [--size 900x900] [--fine 2] [--set "power=3&palette=ember&zoom=2&x=0&y=0&light=1&seed=4"] [--lucky <n>] [--brisk] [id …]
+// Usage: node tools/draw.cjs <folder> [--size 900x900] [--fine 2] [--set "power=3&palette=ember&zoom=2&x=0&y=0&colours=across&two=6a1fb0-ffc08a&seed=4"] [--lucky <n>] [--brisk] [id …]
 //        --brisk: a quick look, simulations eight times shorter on a quarter of the cells. --lucky n: n pictures of each figure with settings drawn at random. Without an id, every figure.
 // SPDX-License-Identifier: Apache-2.0
 "use strict";

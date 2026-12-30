@@ -39,7 +39,7 @@ figure({
 });
 /** An amplitude and its phase, as light (its square), as a field (orange positive, blue negative) or as a phase (its hue). `look` is a parameter of the figure. */
 const WAVE = `vec3 wave(vec2 u) { if (look < .5) return ink(1. - exp(-dot(u, u))); float a = min(1., look < 1.5 ? abs(u.x) : length(u)); vec3 c = look < 1.5 ? hue(u.x < 0. ? .5 : 0.) : hue(u.y == 0. ? (u.x < 0. ? .5 : 0.) : atan(u.y, u.x) / TAU);
-  return light > .5 ? mix(ink(0.), c * .7, a) : c * pow(a, 1.6); }
+  return c * pow(a, 1.6); }
 `, NAMES_OF_A_WAVE = ["Light", "Field", "Phase"];
 /** Bessel functions of whole order: Bessel's own integral, and that of K, by the midpoint rule; `K` is times exp(x). */
 const besselJ = (n, x) => { let s = 0; for (let k = 0; k < 96; k++) { const t = Math.PI * (k + .5) / 96; s += Math.cos(n * t - x * Math.sin(t)); } return s / 96; };
@@ -85,7 +85,7 @@ figure({
   glsl: WAVE + `uniform float modeU, modeL, most; float J(float n, float x) { float s = 0.; for (float k = 0.; k < 40.; k++) { float t = PI * (k + .5) / 40.; s += cos(n * t - x * sin(t)); } return s / 40.; } // Bessel's own integral, by the midpoint rule
     float K(float n, float x) { float far = acosh(1. + 24. / max(x, .05)), s = 0.; for (float k = 0.; k < 40.; k++) { float t = far * (k + .5) / 40.; s += exp(-x * (cosh(t) - 1.)) * cosh(n * t); } return s * far / 40.; } // times exp(x)
     vec3 paint(vec2 q) { float r = length(q) * 1.45, a = atan(q.y, q.x), n = modeL, U = modeU, W = sqrt(max(1e-6, V * V - U * U)), e = r < 1. ? J(n, U * r) : J(n, U) * K(n, W * r) / K(n, W) * exp(-W * (r - 1.));
-      vec2 u = e / most * mix(vec2(cos(n * a), 0), vec2(cos(n * a), sin(n * a)), spin); u = mulc(u, vec2(cos(beat), sin(beat))); vec3 c = wave(u * (look < .5 ? 1.9 : 1.15)); return mix(c, vec3(light > .5 ? .25 : .5), .55 * smoothstep(1.6 * pixel, .4 * pixel, abs(r - 1.) / 1.45)); }`,
+      vec2 u = e / most * mix(vec2(cos(n * a), 0), vec2(cos(n * a), sin(n * a)), spin); u = mulc(u, vec2(cos(beat), sin(beat))); vec3 c = wave(u * (look < .5 ? 1.9 : 1.15)); return mix(c, vec3(.5), .55 * smoothstep(1.6 * pixel, .4 * pixel, abs(r - 1.) / 1.45)); }`,
 });
 figure({
   id: "waves-that-meet", name: "Waves that meet", family: "Physics and nature", kind: "shader", palette: "storm", view: { x: 0, y: 0, width: 2, height: 2 }, play: "phase",

@@ -1,4 +1,4 @@
-// Every figure, drawn small: what it says of itself, its first picture, each parameter at both ends, three draws at random, a light ground,
+// Every figure, drawn small: what it says of itself, its first picture, each parameter at both ends, three draws at random, two colours,
 // the same seed twice, the same drawing at two sizes. A picture must hold something: neither a single colour nor a fault.
 // Usage: node tests/check-figures.cjs [--part 1/2] [id …]
 // SPDX-License-Identifier: Apache-2.0
@@ -13,13 +13,14 @@ async function inspect(id) { const f = BY_ID.get(id), bad = [], say = t => bad.p
   for (const k of ["id", "name", "family", "kind", "text", "tex", "source"]) if (!f[k]) say("no " + k); if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) say("name of file refused"); if (!(f.kind in PAINTERS)) { say("unknown kind"); return bad; } if ((f.palette ?? "ember") in PALETTES === false) say("unknown palette"); if (f.play && !f.params?.[f.play]) say("nothing to play"); if (Object.keys(f.params ?? {}).length > 6) say("more than six parameters"); if (!Object.keys(f.params ?? {}).length) say("no parameter"); if ((f.text ?? "").length > 220) say("text too long");
   const more = f.more ?? [], links = f.links ?? [], signs = more.join(" ").length; if (!Array.isArray(more) || signs < 300 || signs > 800) say("note of " + signs + " signs, 300 to 800 expected"); if (links.length < 1 || links.length > 3 || !links.every(l => l[0] && /^https?:\\/\\/[^\\s"<>]+$/.test(l[1]) && [true, false, undefined].includes(l[2]))) say("one to three links expected");
   for (const [k, [v, a, b, step, label, names]] of Object.entries(f.params ?? {})) if ((names && names.length !== (b - a) / step + 1) || !(a < b && v >= a && v <= b && step > 0 && label) || Math.abs(first.p[k] - v) > 1e-9) say("parameter " + k + " badly declared");
-  for (const k of Object.keys(f.params ?? {})) if (f.glsl && ["size", "offset", "centre", "pixel", "samples", "seed", "light", "zoom", "ramp", "reach", "way", "angle", ...(f.kind === "simulation" ? ["cells"] : [])].includes(k)) say("parameter name taken by the engine: " + k);
+  for (const k of Object.keys(f.params ?? {})) if (f.glsl && ["size", "offset", "centre", "pixel", "samples", "seed", "zoom", "ramp", "reach", "way", "angle", ...(f.kind === "simulation" ? ["cells"] : [])].includes(k)) say("parameter name taken by the engine: " + k);
   if (f.cells && Math.log2(f.cells) % 1) say("cells must be a power of two");
   const see = async (s, name, least = 3) => { try { const r = await look(f, s); if (r.spread < least) say(name + ": nearly a single colour (" + r.spread.toFixed(1) + "): " + what(s)); return r; } catch (e) { say(name + ": " + String(e.message).slice(0, 400) + " " + what(s)); return null; } };
   const one = await see(first, "first picture", 6); if (!one) return bad; const again = await see(first, "again"); if (again && apart(one, again) > .5) say("the same settings give two pictures");
   for (const [k, [, a, b]] of Object.entries(f.params ?? {})) for (const v of [a, b]) await see(settingsOf(f, { p: { ...first.p, [k]: v } }), k + " = " + v, 1.5);
   const draws = randomFrom(7); for (let i = 0; i < 3; i++) await see(chance(f, draws), "chance " + (i + 1), 2);
-  await see(settingsOf(f, { light: !f.light, palette: "ink" }), "other ground, ink", 5);
+  await see(settingsOf(f, { way: "spectrum", two: "6a1fb0-ffc08a" }), "two colours", 5);
+  for (const way of ["across", "centre"]) await see(settingsOf(f, { way, two: "6a1fb0-ffc08a" }), "two colours, " + way, 4);
   try { const large = await look(f, first, 2 * LOOK); if (apart(one, large) > 26) say("another drawing at another size: " + apart(one, large).toFixed(1)); } catch (e) { say("twice as large: " + e.message); }
   return bad; }`;
 (async () => {

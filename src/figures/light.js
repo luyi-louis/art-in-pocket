@@ -194,8 +194,8 @@ figure({
         for (const side of [-1, 1]) { const go = (x0, y0, x1, y1) => stroke(X + side * x0 * k, Y - y0 * k, X + side * x1 * k, Y - y1 * k, rgb, soft); let t = Math.PI / 2 - i, x = Math.cos(t), y = Math.sin(t); go(x, 11, x, y);
           for (let q = 0; q <= order; q++) { t -= Math.PI - 2 * r; const u = Math.cos(t), v = Math.sin(t); go(x, y, u, v); x = u; y = v; } go(x, y, x + 11 * Math.cos(t - i), y + 11 * Math.sin(t - i)); } });
       if (c.late()) { c.progress(.95 * j / rays); yield; } }
-    const image = c.g.createImageData(w, h), d = image.data, paper = c.ink(0).match(/\d+/g).slice(0, 3).map(v => toLinear(v / 255)), g = 1.1 * k * (to - from) / rays * glow; for (let i = 0; i < w * h; i++) { const o = 3 * ((Math.floor(i / w) + 1) * across + i % w + 1); let q = [sum[o], sum[o + 1], sum[o + 2]]; const l = .2126 * q[0] + .7152 * q[1] + .0722 * q[2], m = Math.min(...q); if (m < 0) q = q.map(v => l + l / (l - m) * (v - l));
-      const top = Math.max(...q, 1e-9), a = (1 - Math.exp(-g * top)) ** 1.3; for (let m = 0; m < 3; m++) d[4 * i + m] = 255 * toCoded(c.light ? paper[m] * (1 - a) + a * .6 * Math.max(0, q[m] / top) ** 1.5 : a * q[m] / top); d[4 * i + 3] = 255; }
+    const image = c.g.createImageData(w, h), d = image.data, g = 1.1 * k * (to - from) / rays * glow; for (let i = 0; i < w * h; i++) { const o = 3 * ((Math.floor(i / w) + 1) * across + i % w + 1); let q = [sum[o], sum[o + 1], sum[o + 2]]; const l = .2126 * q[0] + .7152 * q[1] + .0722 * q[2], m = Math.min(...q); if (m < 0) q = q.map(v => l + l / (l - m) * (v - l));
+      const top = Math.max(...q, 1e-9), a = (1 - Math.exp(-g * top)) ** 1.3; for (let m = 0; m < 3; m++) d[4 * i + m] = 255 * toCoded(a * q[m] / top); d[4 * i + 3] = 255; }
     c.g.putImageData(image, 0, 0); c.g.save(); c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.beginPath(); c.g.arc(X, Y, k, 0, TAU); c.g.lineWidth = 2 * side / 1000; c.g.strokeStyle = c.ink(.55); c.g.stroke(); c.g.restore();
   },
 });
@@ -216,6 +216,6 @@ figure({
   vec4 step_(ivec2 c, float n) { vec4 s = at(c); vec2 q = (vec2(c) + .5) / cells, r = (q - .5) * 21.; float l = (4. * (at(c + ivec2(1, 0)).x + at(c - ivec2(1, 0)).x + at(c + ivec2(0, 1)).x + at(c - ivec2(0, 1)).x) + at(c + ivec2(1, 1)).x + at(c - ivec2(1, 1)).x + at(c + ivec2(1, -1)).x + at(c - ivec2(1, -1)).x - 20. * s.x) / 6.;
     float next = 2. * s.x - s.y + s.w * l; if (r.x < -7.5) { float t = n * .70711 * 21. / cells, y0 = path_ > 2.5 ? -3. : 0.; next += .04 * sin(TAU * tone * t) * (1. - exp(-t * t / 90.)) * exp(-pow((r.y - y0) / .45, 2.) - pow((r.x + 9.) / .3, 2.)); } // the lamp, at the entrance
     vec2 b = min(q, 1. - q) * 21.; float k = 1. - .226 * 256. / cells * pow(clamp(1. - min(b.x, b.y) / 1.2, 0., 1.), 2.); return vec4(next * k, s.x * k, mix(s.z, next * next, .00566 * 256. / cells), s.w); }
-  vec3 paint(vec4 s, vec2 slope, vec2 q) { float g = rods(q, .03); vec3 rod_ = ink(.3) * g * .6; if (max(abs(q.x - .5), abs(q.y - .5)) > .5) return ink(0.); if (look > .5) { float dim = exp(-s.z * 4.); vec3 c = ink(.98 * pow(1. - dim, .7)); return light > .5 ? mix(c, ink(.3), g * .6 * dim) : c + rod_ * dim; } float u = s.x, a = 1. - exp(-.55 * abs(u)); vec3 c = hue(u < 0. ? .5 : 0.); return light > .5 ? mix(mix(ink(0.), ink(.3), g * .6), c * .6, 1. - exp(-1.6 * abs(u))) : c * pow(a, 1.3) + rod_ * (1. - a); }`,
+  vec3 paint(vec4 s, vec2 slope, vec2 q) { float g = rods(q, .03); vec3 rod_ = ink(.3) * g * .6; if (max(abs(q.x - .5), abs(q.y - .5)) > .5) return ink(0.); if (look > .5) { float dim = exp(-s.z * 4.); vec3 c = ink(.98 * pow(1. - dim, .7)); return c + rod_ * dim; } float u = s.x, a = 1. - exp(-.55 * abs(u)); vec3 c = hue(u < 0. ? .5 : 0.); return c * pow(a, 1.3) + rod_ * (1. - a); }`,
 });
 }
